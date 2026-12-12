@@ -1,8 +1,6 @@
 name: Update produk
 on:
-  schedule:
-    - cron: "0 */6 * * *"   # tiap 6 jam (UTC)
-  workflow_dispatch: {}      # tombol "Run workflow" manual
+  workflow_dispatch: {}      # manual saja; jadwal otomatis dijalankan dari Mac (scraper/run_update.sh)
 permissions:
   contents: write
 jobs:
