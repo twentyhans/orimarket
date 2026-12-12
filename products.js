@@ -1,5 +1,336 @@
 // Data diambil dari sportsstation.id oleh scraper/scrape_sportsstation.py
+window.UPDATED = "2026-12-12 11:59 UTC";
 window.PRODUCTS = [
+ {
+  "name": "Converse Day One Classic Men's Sneakers - Unearthed/White/White",
+  "category": "Sepatu",
+  "brand": "Converse",
+  "price": 239700,
+  "seller": "Sports Station",
+  "url": "https://www.sportsstation.id/converse.html",
+  "image": "https://bb-scm-prod-pim.oss-ap-southeast-5.aliyuncs.com/products/f372bf8d9aa10375ad6e6193090964f6/helix/01-CONVERSE-FFSCSCONA-CONA16647C-Brown.jpg",
+  "official": true
+ },
+ {
+  "name": "Converse Sport Casual Men's Sneakers - Utility/Egret/Black",
+  "category": "Sepatu",
+  "brand": "Converse",
+  "price": 419400,
+  "seller": "Sports Station",
+  "url": "https://www.sportsstation.id/converse.html",
+  "image": "https://bb-scm-prod-pim.oss-ap-southeast-5.aliyuncs.com/products/17e01588d5845b101500462ddb27f12c/helix/01-CONVERSE-FFSSBCONA-CONA12748C-Green.jpg",
+  "official": true
+ },
+ {
+  "name": "Converse Day One Runner Unisex's Sneakers - Black/White/Black",
+  "category": "Sepatu",
+  "brand": "Converse",
+  "price": 399500,
+  "seller": "Sports Station",
+  "url": "https://www.sportsstation.id/converse.html",
+  "image": "https://static.id.gtech.asia/prod/100036/20260916/6aaa5eb67ba78d6849a021e9/img_video/PC/product/0888-CONA21360C-1.jpg",
+  "official": true
+ },
+ {
+  "name": "Converse Sport Casual Men's Sneakers - Indigo Storm/Light Grey/White",
+  "category": "Sepatu",
+  "brand": "Converse",
+  "price": 399500,
+  "seller": "Sports Station",
+  "url": "https://www.sportsstation.id/converse.html",
+  "image": "https://bb-scm-prod-pim.oss-ap-southeast-5.aliyuncs.com/products/452e54a4a167cb5f4ea56fb6f1811672/helix/01-CONVERSE-FFSSBCONA-CONA17007C-Navy.jpg",
+  "official": true
+ },
+ {
+  "name": "Converse Sport Casual Men's Sneakers - Honey Stick/Hay Day/White",
+  "category": "Sepatu",
+  "brand": "Converse",
+  "price": 399500,
+  "seller": "Sports Station",
+  "url": "https://www.sportsstation.id/converse.html",
+  "image": "https://bb-scm-prod-pim.oss-ap-southeast-5.aliyuncs.com/products/bd38b97f4fcf1a31197247901a8b6743/helix/01-CONVERSE-FFSCSCONA-CONA16017C-Brown.jpg",
+  "official": true
+ },
+ {
+  "name": "Converse CTAS Easy-On Bubble Flowers Girl's Sneakers - New Found Bloom/White",
+  "category": "Sepatu",
+  "brand": "Converse",
+  "price": 299500,
+  "seller": "Sports Station",
+  "url": "https://www.sportsstation.id/converse.html",
+  "image": "https://bb-scm-prod-pim.oss-ap-southeast-5.aliyuncs.com/products/74854bdb84bfbd86e19ae23edc4b10b9/helix/01-CONVERSE-FFSSBCONA-CONA17089C-Pink.jpg",
+  "official": true
+ },
+ {
+  "name": "Converse Day One Original Women's Sneakers - Black/White/Petal Pit",
+  "category": "Sepatu",
+  "brand": "Converse",
+  "price": 455400,
+  "seller": "Sports Station",
+  "url": "https://www.sportsstation.id/converse.html",
+  "image": "https://static.id.gtech.asia/prod/100036/20260916/6aaa5eb67ba78d6849a021e9/img_video/PC/product/0888-CONA20504C-1.jpg",
+  "official": true
+ },
+ {
+  "name": "Converse Sport Casual Men's Sneakers - Navy/White/Black",
+  "category": "Sepatu",
+  "brand": "Converse",
+  "price": 559200,
+  "seller": "Sports Station",
+  "url": "https://www.sportsstation.id/converse.html",
+  "image": "https://bb-scm-prod-pim.oss-ap-southeast-5.aliyuncs.com/products/99ff86e94ef5ac1999dcea44aed7d059/helix/01-CONVERSE-FFSSBCONA-CONA12528C-Navy.jpg",
+  "official": true
+ },
+ {
+  "name": "Converse Day One Runner Unisex's Sneakers - White/White/White",
+  "category": "Sepatu",
+  "brand": "Converse",
+  "price": 639200,
+  "seller": "Sports Station",
+  "url": "https://www.sportsstation.id/converse.html",
+  "image": "https://static.id.gtech.asia/prod/100036/20260916/6aaa5eb67ba78d6849a021e9/img_video/PC/product/0888-CONA20633C-1.jpg",
+  "official": true
+ },
+ {
+  "name": "Converse Day One Platform Women's Sneakers - White/White/White",
+  "category": "Sepatu",
+  "brand": "Converse",
+  "price": 639200,
+  "seller": "Sports Station",
+  "url": "https://www.sportsstation.id/converse.html",
+  "image": "https://bb-scm-prod-pim.oss-ap-southeast-5.aliyuncs.com/products/d64908f638455f8eebae0d6c5806b70d/helix/01-CONVERSE-FFSCSCONA-CONA19293C-White.jpg",
+  "official": true
+ },
+ {
+  "name": "Converse Day One Platform Women's Sneakers - Black/White/White",
+  "category": "Sepatu",
+  "brand": "Converse",
+  "price": 639200,
+  "seller": "Sports Station",
+  "url": "https://www.sportsstation.id/converse.html",
+  "image": "https://bb-scm-prod-pim.oss-ap-southeast-5.aliyuncs.com/products/e1ca761123b1a736fa921894d12012df/helix/01-CONVERSE-FFSCSCONA-CONA19292C-Black.jpg",
+  "official": true
+ },
+ {
+  "name": "Converse Day One Runner Women's Sneakers - White/Pink/White",
+  "category": "Sepatu",
+  "brand": "Converse",
+  "price": 639200,
+  "seller": "Sports Station",
+  "url": "https://www.sportsstation.id/converse.html",
+  "image": "https://bb-scm-prod-pim.oss-ap-southeast-5.aliyuncs.com/products/a976d111ba22ff4467d352731a39a5be/helix/01-CONVERSE-FFSSBCONA-CONA21264C-White.jpg",
+  "official": true
+ },
+ {
+  "name": "Converse Sport Casual Men's Sneakers - Creeping Forest/Vintage White",
+  "category": "Sepatu",
+  "brand": "Converse",
+  "price": 639200,
+  "seller": "Sports Station",
+  "url": "https://www.sportsstation.id/converse.html",
+  "image": "https://bb-scm-prod-pim.oss-ap-southeast-5.aliyuncs.com/products/d5bd843b78819e65e7a51c46166bbabf/helix/01-CONVERSE-FFSSBCONA-CONA19258C-Green.jpg",
+  "official": true
+ },
+ {
+  "name": "Converse Omega Trainer Easy-On Kids's Sneakers - Shy Flamingo/Vintage White",
+  "category": "Sepatu",
+  "brand": "Converse",
+  "price": 559200,
+  "seller": "Sports Station",
+  "url": "https://www.sportsstation.id/converse.html",
+  "image": "https://bb-scm-prod-pim.oss-ap-southeast-5.aliyuncs.com/products/132ea8e8d2c3671a5add2a48f978cd5f/helix/01-CONVERSE-FFSSBCONA-CONA18079C-Pink.jpg",
+  "official": true
+ },
+ {
+  "name": "Converse Sport Casual Men's Sneakers - Deep Bordeaux/Vintage White",
+  "category": "Sepatu",
+  "brand": "Converse",
+  "price": 639200,
+  "seller": "Sports Station",
+  "url": "https://www.sportsstation.id/converse.html",
+  "image": "https://bb-scm-prod-pim.oss-ap-southeast-5.aliyuncs.com/products/994b25942f37e895c33fee789c90ad5f/helix/01-CONVERSE-FFSSBCONA-CONA19257C-Grey.jpg",
+  "official": true
+ },
+ {
+  "name": "Converse Day One Platform Women's Sneakers - Black/Black/Black",
+  "category": "Sepatu",
+  "brand": "Converse",
+  "price": 639200,
+  "seller": "Sports Station",
+  "url": "https://www.sportsstation.id/converse.html",
+  "image": "https://bb-scm-prod-pim.oss-ap-southeast-5.aliyuncs.com/products/3ff0ed4d18c7908a4efaf47bd8d7f87f/helix/01-CONVERSE-FFSSBCONA-CONA22378C-Black.jpg",
+  "official": true
+ },
+ {
+  "name": "Converse Day One Platform Women's Sneakers - Egret/White/Blaclk",
+  "category": "Sepatu",
+  "brand": "Converse",
+  "price": 639200,
+  "seller": "Sports Station",
+  "url": "https://www.sportsstation.id/converse.html",
+  "image": "https://bb-scm-prod-pim.oss-ap-southeast-5.aliyuncs.com/products/5af992f99124fc7790e90b15b34be4a9/helix/01-CONVERSE-FFSSBCONA-CONA19325C-Ivory.jpg",
+  "official": true
+ },
+ {
+  "name": "Converse CTAS Malden Street Men's Sneakers - Black/Black/Black",
+  "category": "Sepatu",
+  "brand": "Converse",
+  "price": 879200,
+  "seller": "Sports Station",
+  "url": "https://www.sportsstation.id/converse.html",
+  "image": "https://bb-scm-prod-pim.oss-ap-southeast-5.aliyuncs.com/products/12a04c4ee67372dc3958d574a1f4c5c6/helix/01-CONVERSE-FFSSBCONA-CONA10350C-Black.jpg",
+  "official": true
+ },
+ {
+  "name": "Converse CTAS High Street Men's Sneakers - Black/Black/Black",
+  "category": "Sepatu",
+  "brand": "Converse",
+  "price": 719200,
+  "seller": "Sports Station",
+  "url": "https://www.sportsstation.id/converse.html",
+  "image": "https://bb-scm-prod-pim.oss-ap-southeast-5.aliyuncs.com/products/4254608f023ea06b1aa5408807198216/helix/01-CONVERSE-FFSSBCONA-CON149432C-Black.jpg",
+  "official": true
+ },
+ {
+  "name": "Converse CTAS Malden Street Men's Sneakers - Black/White/Black",
+  "category": "Sepatu",
+  "brand": "Converse",
+  "price": 879200,
+  "seller": "Sports Station",
+  "url": "https://www.sportsstation.id/converse.html",
+  "image": "https://bb-scm-prod-pim.oss-ap-southeast-5.aliyuncs.com/products/6b55f8642bf813e201fbebae02752a16/helix/01-CONVERSE-FFSSBCONA-CONA09226C-Black.jpg",
+  "official": true
+ },
+ {
+  "name": "Converse CTAS High Street Men's Sneakers - Black/Black/White",
+  "category": "Sepatu",
+  "brand": "Converse",
+  "price": 719200,
+  "seller": "Sports Station",
+  "url": "https://www.sportsstation.id/converse.html",
+  "image": "https://bb-scm-prod-pim.oss-ap-southeast-5.aliyuncs.com/products/ac11d8f9785258d6329810156176d652/helix/01-CONVERSE-FFSSBCONA-CON151041C-Black.jpg",
+  "official": true
+ },
+ {
+  "name": "Converse Boys Chuck Taylor All Star 1V Easy-On Sneakers - Black/Natural/White",
+  "category": "Sepatu",
+  "brand": "Converse",
+  "price": 447200,
+  "seller": "Sports Station",
+  "url": "https://www.sportsstation.id/converse.html",
+  "image": "https://bb-scm-prod-pim.oss-ap-southeast-5.aliyuncs.com/products/1689a7f4819e9a784d60d5a802d525d8/helix/01-CONVERSE-FFSSBCON0-CON372881C-Black.jpg",
+  "official": true
+ },
+ {
+  "name": "Converse CTAS Malden Slip On Men's Sneakers - Navy/White/Black",
+  "category": "Sepatu",
+  "brand": "Converse",
+  "price": 529500,
+  "seller": "Sports Station",
+  "url": "https://www.sportsstation.id/converse.html",
+  "image": "https://static.id.gtech.asia/prod/100036/20260916/6aaa5eb67ba78d6849a021e9/img_video/PC/product/0888-CONA16818C-1.jpg",
+  "official": true
+ },
+ {
+  "name": "Converse SC25 Men's Sneakers - Black/Festival Field/Gum",
+  "category": "Sepatu",
+  "brand": "Converse",
+  "price": 649500,
+  "seller": "Sports Station",
+  "url": "https://www.sportsstation.id/converse.html",
+  "image": "https://bb-scm-prod-pim.oss-ap-southeast-5.aliyuncs.com/products/54771a94e5f9fd6fca1e44700143ec5d/helix/01-CONVERSE-FFSSBCONA-CONA18961C-Black.jpg",
+  "official": true
+ },
+ {
+  "name": "Converse SC25 Men's Sneakers - Light Grey/Navy/Gum",
+  "category": "Sepatu",
+  "brand": "Converse",
+  "price": 649500,
+  "seller": "Sports Station",
+  "url": "https://www.sportsstation.id/converse.html",
+  "image": "https://bb-scm-prod-pim.oss-ap-southeast-5.aliyuncs.com/products/958dc83a66265d78ebf6b7da06a50949/helix/01-CONVERSE-FFSSBCONA-CONA18960C-Grey.jpg",
+  "official": true
+ },
+ {
+  "name": "Converse CTAS 1V Boys's Sneakers - Black/Natural/White",
+  "category": "Sepatu",
+  "brand": "Converse",
+  "price": 329500,
+  "seller": "Sports Station",
+  "url": "https://www.sportsstation.id/converse.html",
+  "image": "https://bb-scm-prod-pim.oss-ap-southeast-5.aliyuncs.com/products/729920141de3d0b5060225e49f4ff4af/helix/01-CONVERSE-FFSSBCONA-CON372883C-Black.jpg",
+  "official": true
+ },
+ {
+  "name": "Converse CTAS High Street Men's Sneakers - White/Red/Clematis Blue",
+  "category": "Sepatu",
+  "brand": "Converse",
+  "price": 539400,
+  "seller": "Sports Station",
+  "url": "https://www.sportsstation.id/converse.html",
+  "image": "https://static.id.gtech.asia/prod/100036/20260916/6aaa5eb67ba78d6849a021e9/img_video/PC/product/0888-CONA22388C-1.jpg",
+  "official": true
+ },
+ {
+  "name": "Converse Omega Trainer Easy-On Kids's Sneakers - Shady/Black/Vintage White",
+  "category": "Sepatu",
+  "brand": "Converse",
+  "price": 419400,
+  "seller": "Sports Station",
+  "url": "https://www.sportsstation.id/converse.html",
+  "image": "https://bb-scm-prod-pim.oss-ap-southeast-5.aliyuncs.com/products/87a6eba0d344ad723225f50e417261eb/helix/01-CONVERSE-FFSSBCONA-CONA18080C-Navy.jpg",
+  "official": true
+ },
+ {
+  "name": "Converse CTAS High Street Men's Sneakers - White/White/White",
+  "category": "Sepatu",
+  "brand": "Converse",
+  "price": 659400,
+  "seller": "Sports Station",
+  "url": "https://www.sportsstation.id/converse.html",
+  "image": "https://static.id.gtech.asia/prod/100003/20261202/6b0fd8f2cf34cd201d4f4e80/img_video/Sports%20Station%20Shop/PC/product/0888-CONA22391C-1.jpg",
+  "official": true
+ },
+ {
+  "name": "Converse Kids Chrome Boy's T-Shirt -Black",
+  "category": "Baju",
+  "brand": "Converse",
+  "price": 155400,
+  "seller": "Sports Station",
+  "url": "https://www.sportsstation.id/converse.html",
+  "image": "https://bb-scm-prod-pim.oss-ap-southeast-5.aliyuncs.com/products/a6afc9706114ea1a6a597a0a08bff957/helix/01-CONVERSE-KIDS-AYAV6CVKA-CVK9CJ827023-Black.jpg",
+  "official": true
+ },
+ {
+  "name": "Converse Kids Dissected Boy's T-Shirt -Purple",
+  "category": "Baju",
+  "brand": "Converse",
+  "price": 95400,
+  "seller": "Sports Station",
+  "url": "https://www.sportsstation.id/converse.html",
+  "image": "https://bb-scm-prod-pim.oss-ap-southeast-5.aliyuncs.com/products/ebab7d1294f8a2288d434769c948ff92/helix/01-CONVERSE-KIDS-AYAV6CVKA-CVK8CD483PG4-Purple.jpg",
+  "official": true
+ },
+ {
+  "name": "Converse Kids Disco Girl's T-Shirt -White",
+  "category": "Baju",
+  "brand": "Converse",
+  "price": 155400,
+  "seller": "Sports Station",
+  "url": "https://www.sportsstation.id/converse.html",
+  "image": "https://bb-scm-prod-pim.oss-ap-southeast-5.aliyuncs.com/products/c5d0cf57f9880194592eb06a0c754719/helix/01-CONVERSE-KIDS-AYAV6CVKA-CVK4CK113W70-White.jpg",
+  "official": true
+ },
+ {
+  "name": "Converse Kids Disco Girl's T-Shirt -Pink",
+  "category": "Baju",
+  "brand": "Converse",
+  "price": 155400,
+  "seller": "Sports Station",
+  "url": "https://www.sportsstation.id/converse.html",
+  "image": "https://bb-scm-prod-pim.oss-ap-southeast-5.aliyuncs.com/products/8c2ab8a5215465da8d09707656166945/helix/01-CONVERSE-KIDS-AYAV6CVKA-CVK4CK113AP9-Pink.jpg",
+  "official": true
+ },
  {
   "name": "Adidas Cloudfoam Flex Laces Men's Sneakers Shoes - White",
   "category": "Sepatu",
