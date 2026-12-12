@@ -23,11 +23,19 @@
   </select>
   <select id="brand"><option value="">Semua merek</option></select>
   <select id="seller"><option value="">Semua penjual</option></select>
+  <select id="promo">
+    <option value="">Semua harga</option>
+    <option value="1">Hanya promo / diskon</option>
+    <option value="30">Diskon ≥ 30%</option>
+    <option value="50">Diskon ≥ 50%</option>
+    <option value="0">Harga retail (tanpa diskon)</option>
+  </select>
   <input id="min" type="number" min="0" placeholder="Harga min">
   <input id="max" type="number" min="0" placeholder="Harga maks">
   <select id="sort">
     <option value="asc">Termurah</option>
     <option value="desc">Termahal</option>
+    <option value="disc">Diskon terbesar</option>
   </select>
 </section>
 

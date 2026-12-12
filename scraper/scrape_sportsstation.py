@@ -54,8 +54,12 @@ with sync_playwright() as p:
             if not (name and price and c["img"].startswith("http") and cat) or name in seen:
                 continue
             seen.add(name)
+            retail = rp(c["reg"])
+            if not retail or retail <= price:
+                retail = price
+            disc = round((retail - price) * 100 / retail)
             out.append({"name": name, "category": cat, "brand": brand.replace("-", " ").title(),
-                        "price": price, "seller": "Sports Station", "url": url,
+                        "price": price, "retail": retail, "discount": disc, "seller": "Sports Station", "url": url,
                         "image": c["img"], "official": True})
             n += 1
         print(brand, len(cards), "kartu,", n, "dipakai")
