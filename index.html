@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OriMarket - Pantau Harga Barang Ori</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Ori<span>Market</span></h1>
+  <p>Pantau harga sepatu, celana, dan baju dari penjual resmi saja.</p>
+  <div class="demo" id="updated"></div>
+  <script src="products.js"></script>
+  <script>document.getElementById("updated").textContent = window.UPDATED ? "Terakhir diperbarui: " + window.UPDATED : "Data contoh";</script>
+</header>
+
+<section class="controls">
+  <input id="q" type="search" placeholder="Cari barang...">
+  <select id="cat">
+    <option value="">Semua kategori</option>
+    <option>Sepatu</option><option>Celana</option><option>Baju</option>
+  </select>
+  <select id="brand"><option value="">Semua merek</option></select>
+  <select id="seller"><option value="">Semua penjual</option></select>
+  <input id="min" type="number" min="0" placeholder="Harga min">
+  <input id="max" type="number" min="0" placeholder="Harga maks">
+  <select id="sort">
+    <option value="asc">Termurah</option>
+    <option value="desc">Termahal</option>
+  </select>
+</section>
+
+<p id="count" class="count"></p>
+<main id="grid"></main>
+
+<footer>Hanya penjual resmi yang ditampilkan. Tetap cek keaslian di toko sebelum membeli.</footer>
+<script src="products.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
