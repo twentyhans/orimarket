@@ -1,69 +1,100 @@
-"""Scraper Sports Station (penjual resmi). Hasil: ../products.js
-Jalankan: python3 scrape_sportsstation.py [brand ...]
+"""Scraper lengkap Sports Station (seluruh halaman kategori & paginasi Element-UI).
+Jalankan: python3 scrape_sportsstation.py
 """
-import json, re, sys, time
+import time
 from playwright.sync_api import sync_playwright
+from common import category, detect_brand, rp, finish, save
 
 BASE = "https://www.sportsstation.id"
-BRANDS = sys.argv[1:] or ["converse", "adidas", "asics", "brooks", "hoka", "puma", "nike", "new-balance", "under-armour", "reebok"]
-
-CATS = [
-    ("Sepatu", r"sneaker|shoe|sandal|slide|flip|boot|runner|running|trainer|cleat|futsal|clog|loafer"),
-    ("Celana", r"pants|short|jogger|legging|tights|trouser|jeans|skirt"),
-    ("Baju", r"\btee\b|t-shirt|shirt|jersey|hoodie|jacket|\btop\b|polo|tank|sweater|singlet|vest|crew"),
+TARGETS = [
+    ("men-footwear", "Sepatu", 30),
+    ("women-footwear", "Sepatu", 25),
+    ("kids-footwear", "Sepatu", 20),
+    ("men-clothing-t-shirts-polos", "Baju", 18),
+    ("men-clothing-hoodies-jackets", "Baju", 12),
+    ("men-clothing-pants-shorts", "Celana", 15),
+    ("women-clothing-t-shirts-polos", "Baju", 15),
+    ("women-clothing-hoodies-jackets", "Baju", 10),
+    ("women-clothing-pants-shorts", "Celana", 15),
+    ("kids-clothing-t-shirts-polos", "Baju", 10),
+    ("kids-clothing-hoodies-jackets", "Baju", 8),
+    ("kids-clothing-pants-shorts", "Celana", 8),
 ]
 
-def category(name):
-    n = name.lower()
-    for cat, rx in CATS:
-        if re.search(rx, n):
-            return cat
-    return None
-
-def rp(s):
-    m = re.findall(r"Rp\s*([\d.]+)", s or "")
-    return int(m[0].replace(".", "")) if m else None
-
 JS = """() => [...document.querySelectorAll('.sp-plp-card')].map(c => ({
-  name: (c.querySelector('.product-name')||{}).textContent || '',
-  sale: (c.querySelector('.sale-price')||{}).textContent || '',
-  reg: (c.querySelector('.product-price')||{}).textContent || '',
-  img: (c.querySelector('img')||{}).src || ''
+  pid: c.getAttribute('data-pid') || '',
+  name: (c.querySelector('.product-name') || {}).textContent || '',
+  sale: (c.querySelector('.sale-price') || {}).textContent || '',
+  reg: (c.querySelector('.product-price') || {}).textContent || '',
+  img: (c.querySelector('img') || {}).src || ''
 }))"""
 
 out, seen = [], set()
 with sync_playwright() as p:
     b = p.chromium.launch(channel="chrome", headless=True)
     pg = b.new_page()
-    for brand in BRANDS:
-        url = f"{BASE}/{brand}.html"
+    pg.set_default_timeout(30000)
+    for slug, cat_hint, max_pages in TARGETS:
+        url = f"{BASE}/{slug}.html"
         try:
-            pg.goto(url, wait_until="networkidle", timeout=60000)
-            for _ in range(6):  # scroll supaya item lazy-load muncul
-                pg.mouse.wheel(0, 4000)
-                time.sleep(1)
-            cards = pg.evaluate(JS)
+            pg.goto(url, wait_until="domcontentloaded", timeout=45000)
+            pg.wait_for_selector(".sp-plp-card", timeout=18000)
         except Exception as e:
-            print("skip", brand, e)
+            print("skip", slug, str(e)[:70], flush=True)
             continue
-        n = 0
-        for c in cards:
-            name = " ".join(c["name"].split())
-            price = rp(c["sale"]) or rp(c["reg"])
-            cat = category(name)
-            if not (name and price and c["img"].startswith("http") and cat) or name in seen:
-                continue
-            seen.add(name)
-            retail = rp(c["reg"])
-            if not retail or retail <= price:
-                retail = price
-            disc = round((retail - price) * 100 / retail)
-            out.append({"name": name, "category": cat, "brand": brand.replace("-", " ").title(),
-                        "price": price, "retail": retail, "discount": disc, "seller": "Sports Station", "url": url,
-                        "image": c["img"], "official": True})
-            n += 1
-        print(brand, len(cards), "kartu,", n, "dipakai")
-    b.close()
 
-from common import save
-save("sportsstation", out)
+        sec_total = 0
+        for page_idx in range(1, max_pages + 1):
+            for _ in range(4):
+                pg.mouse.wheel(0, 4500)
+                time.sleep(0.35)
+            cards = pg.evaluate(JS)
+            first_pid = cards[0]["pid"] if cards else ""
+            added = 0
+            for c in cards:
+                name = " ".join((c["name"] or "").split())
+                price = rp(c["sale"]) or rp(c["reg"])
+                key = c["pid"] or name
+                cat = category(name, cat_hint)
+                if not (name and price and c["img"].startswith("http") and cat) or key in seen:
+                    continue
+                seen.add(key)
+                retail, disc = finish(price, rp(c["reg"]))
+                out.append({
+                    "sku": c["pid"],
+                    "name": name,
+                    "category": cat,
+                    "brand": detect_brand(name),
+                    "price": price,
+                    "retail": retail,
+                    "discount": disc,
+                    "seller": "Sports Station",
+                    "url": url,
+                    "image": c["img"],
+                    "official": True
+                })
+                added += 1
+            sec_total += added
+
+            # Klik halaman berikutnya jika tombol btn-next aktif
+            has_next = pg.evaluate("""() => {
+              const btn = document.querySelector('.el-pagination button.btn-next:not([disabled])');
+              if (!btn) return false;
+              btn.click();
+              return true;
+            }""")
+            if not has_next:
+                break
+            # Tunggu daftar kartu berganti
+            for _ in range(12):
+                time.sleep(0.35)
+                cur_first = pg.evaluate("() => { const c = document.querySelector('.sp-plp-card'); return c ? (c.getAttribute('data-pid')||'') : ''; }")
+                if cur_first and cur_first != first_pid:
+                    break
+        print("sportsstation", slug, sec_total, flush=True)
+    save("sportsstation", out)
+    try:
+        pg.close()
+        b.close()
+    except Exception:
+        pass
