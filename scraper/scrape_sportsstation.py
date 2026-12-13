@@ -65,9 +65,5 @@ with sync_playwright() as p:
         print(brand, len(cards), "kartu,", n, "dipakai")
     b.close()
 
-if out:
-    with open("../products.js", "w") as f:
-        f.write("// Data diambil dari sportsstation.id oleh scraper/scrape_sportsstation.py\n")
-        f.write("window.UPDATED = " + json.dumps(time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())) + ";\n")
-        f.write("window.PRODUCTS = " + json.dumps(out, ensure_ascii=False, indent=1) + ";\n")
-print("total", len(out))
+from common import save
+save("sportsstation", out)
