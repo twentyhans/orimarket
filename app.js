@@ -431,6 +431,82 @@
   const rp = n => "Rp " + Number(n).toLocaleString("id-ID");
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+  function optimizeImg(rawUrl, width = 340) {
+    if (!rawUrl || !rawUrl.startsWith("http")) return "";
+    if (rawUrl.includes("aliyuncs.com/") || rawUrl.includes("static.id.gtech.asia/")) {
+      if (!rawUrl.includes("x-oss-process=")) {
+        const sep = rawUrl.includes("?") ? "&" : "?";
+        return `${rawUrl}${sep}x-oss-process=image/resize,w_${width}/format,webp,q_80`;
+      }
+      return rawUrl;
+    }
+    if (rawUrl.includes("image.807garage.com/")) {
+      return `https://wsrv.nl/?url=${encodeURIComponent(rawUrl)}&w=${width}&output=webp&q=80`;
+    }
+    if (rawUrl.includes("cdn.shopify.com/")) {
+      if (rawUrl.includes("width=")) return rawUrl.replace(/width=\d+/, `width=${width}`);
+      const sep = rawUrl.includes("?") ? "&" : "?";
+      return `${rawUrl}${sep}width=${width}`;
+    }
+    if (rawUrl.includes("senikersku.com/wp-content/uploads/") && width <= 360) {
+      return rawUrl.replace(/-600x600\.(png|jpe?g|webp)$/i, "-300x300.$1");
+    }
+    return rawUrl;
+  }
+
+  function wsrvFallback(rawUrl, width = 340) {
+    return `https://wsrv.nl/?url=${encodeURIComponent(rawUrl)}&w=${width}&output=webp&q=78`;
+  }
+
+  function bindImages(container) {
+    container.querySelectorAll("img[data-orig]").forEach(img => {
+      if (img.dataset.bound) return;
+      img.dataset.bound = "1";
+      const media = img.closest(".card-media");
+
+      const markLoaded = () => {
+        if (img._watchdog) { clearTimeout(img._watchdog); img._watchdog = null; }
+        if (media) media.classList.remove("is-loading");
+      };
+
+      const tryFallback = () => {
+        if (img._watchdog) { clearTimeout(img._watchdog); img._watchdog = null; }
+        const orig = img.dataset.orig || "";
+        const step = Number(img.dataset.step || "0");
+        if (step === 0 && orig) {
+          img.dataset.step = "1";
+          const proxy = wsrvFallback(orig, 340);
+          if (img.src !== proxy) {
+            img.src = proxy;
+            return;
+          }
+        }
+        if (step <= 1 && orig && img.src !== orig) {
+          img.dataset.step = "2";
+          img.src = orig;
+          return;
+        }
+        if (media) media.classList.remove("is-loading");
+        const holder = document.createElement("div");
+        holder.innerHTML = FALLBACK_SVG;
+        img.replaceWith(holder.firstElementChild);
+      };
+
+      img.addEventListener("load", markLoaded);
+      img.addEventListener("error", tryFallback);
+
+      if (img.complete) {
+        if (img.naturalWidth > 0) markLoaded();
+        else tryFallback();
+      } else {
+        // Jika koneksi CDN menggantung > 9 detik tanpa selesai, alihkan otomatis ke proxy CDN
+        img._watchdog = setTimeout(() => {
+          if (!img.complete || img.naturalWidth === 0) tryFallback();
+        }, 9000);
+      }
+    });
+  }
+
   const PAGE_SIZE = 48;
   const state = {
     q: "",
@@ -733,11 +809,15 @@
     return score;
   }
 
-  function cardHTML(p) {
+  function cardHTML(p, idxInView = 99) {
     const color = STORE_COLORS[p.seller] || "#1a73e8";
-    const imgBlock = p.image
-      ? `<img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy" referrerpolicy="no-referrer">`
+    const eager = idxInView < 12;
+    const loadAttr = eager ? `loading="eager" fetchpriority="high"` : `loading="lazy"`;
+    const thumb = p.image ? optimizeImg(p.image, 340) : "";
+    const imgBlock = thumb
+      ? `<img src="${esc(thumb)}" data-orig="${esc(p.image)}" alt="${esc(p.name)}" ${loadAttr} decoding="async" referrerpolicy="no-referrer">`
       : FALLBACK_SVG;
+    const mediaCls = thumb ? "card-media is-loading" : "card-media";
 
     const dealBadge = p.discount > 0 ? `<span class="deal-badge">-${p.discount}%</span>` : "";
     const oldPrice = p.discount > 0 ? `<span class="price-old">${rp(p.retail)}</span>` : "";
@@ -749,7 +829,7 @@
     if (state.view === "list") {
       return `
         <article class="card" tabindex="0" data-id="${p._id}">
-          <div class="card-media">${dealBadge}${imgBlock}</div>
+          <div class="${mediaCls}">${dealBadge}${imgBlock}</div>
           <div class="card-body">
             <div class="list-main">
               <div class="card-brand">${esc(p.brand)} &middot; ${esc(p._subLabel)}${p._age !== "adult" ? " &middot; Anak" : ""}</div>
@@ -774,7 +854,7 @@
 
     return `
       <article class="card" tabindex="0" data-id="${p._id}">
-        <div class="card-media">
+        <div class="${mediaCls}">
           ${dealBadge}
           ${imgBlock}
           <span class="cat-pill">${esc(p._subLabel)}${p._age !== "adult" ? " · Anak" : ""}</span>
@@ -853,15 +933,15 @@
           <p>Coba hapus beberapa filter aktif atau gunakan kata kunci pencarian yang lebih umum.</p>
         </div>`;
     } else {
-      grid.innerHTML = slice.map(cardHTML).join("");
-      grid.querySelectorAll("img").forEach(img => {
-        img.addEventListener("error", () => {
-          img.replaceWith(Object.assign(document.createElement("div"), { innerHTML: FALLBACK_SVG }).firstChild);
-        }, { once: true });
-      });
+      grid.innerHTML = slice.map((p, i) => cardHTML(p, i)).join("");
+      bindImages(grid);
     }
 
-    const remaining = currentFiltered.length - slice.length;
+    updateLoadMore(slice.length);
+  }
+
+  function updateLoadMore(shownCount) {
+    const remaining = currentFiltered.length - shownCount;
     $("loadMoreWrap").hidden = remaining <= 0;
     if (remaining > 0) {
       $("loadMoreBtn").textContent = `Tampilkan lebih banyak (${remaining.toLocaleString("id-ID")} produk lagi)`;
@@ -964,9 +1044,10 @@
 
   function renderCompareRow(p, badgeText) {
     const dot = STORE_COLORS[p.seller] || "#1a73e8";
+    const thumb = p.image ? optimizeImg(p.image, 140) : "";
     return `
       <a class="compare-item" href="${esc(p.url)}" target="_blank" rel="noopener">
-        ${p.image ? `<img src="${esc(p.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}
+        ${thumb ? `<img src="${esc(thumb)}" data-orig="${esc(p.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : ""}
         <div class="compare-info">
           <div class="compare-name">${esc(p.name)}</div>
           <div class="compare-store">
@@ -988,7 +1069,7 @@
 
     $("drawerBody").innerHTML = `
       <div class="drawer-hero-img">
-        ${p.image ? `<img src="${esc(p.image)}" alt="${esc(p.name)}" referrerpolicy="no-referrer">` : FALLBACK_SVG}
+        ${p.image ? `<img src="${esc(optimizeImg(p.image, 640))}" data-orig="${esc(p.image)}" alt="${esc(p.name)}" decoding="async" referrerpolicy="no-referrer">` : FALLBACK_SVG}
       </div>
       <div class="drawer-badges">
         <span class="pill-neutral">${esc(p.brand)}</span>
@@ -1020,12 +1101,14 @@
         <div class="compare-list">${alternatives.map(a => renderCompareRow(a, "")).join("")}</div>
       </div>` : ""}
     `;
+    bindImages($("drawerBody"));
     const drawer = $("detailDrawer");
     drawer.classList.add("open");
     drawer.setAttribute("aria-hidden", "false");
   }
 
   function closeDrawer() {
+    bindImages($("drawerBody"));
     const drawer = $("detailDrawer");
     drawer.classList.remove("open");
     drawer.setAttribute("aria-hidden", "true");
@@ -1083,7 +1166,7 @@
 
   $("toggleSubsBtn").addEventListener("click", () => {
     state.showAllSubs = !state.showAllSubs;
-    render();
+    renderFacets(state.q.toLowerCase().split(/\s+/).filter(Boolean));
   });
 
   $("sellerList").addEventListener("change", e => {
@@ -1172,12 +1255,12 @@
 
   $("brandSearch").addEventListener("input", e => {
     state.brandQuery = e.target.value.trim();
-    render();
+    renderFacets(state.q.toLowerCase().split(/\s+/).filter(Boolean));
   });
 
   $("toggleBrandsBtn").addEventListener("click", () => {
     state.showAllBrands = !state.showAllBrands;
-    render();
+    renderFacets(state.q.toLowerCase().split(/\s+/).filter(Boolean));
   });
 
   $("colorList").addEventListener("click", e => {
@@ -1213,8 +1296,15 @@
   });
 
   $("loadMoreBtn").addEventListener("click", () => {
+    const prev = state.limit;
     state.limit += PAGE_SIZE;
-    render();
+    const nextSlice = currentFiltered.slice(prev, state.limit);
+    if (nextSlice.length) {
+      const grid = $("grid");
+      grid.insertAdjacentHTML("beforeend", nextSlice.map((p, i) => cardHTML(p, prev + i)).join(""));
+      bindImages(grid);
+    }
+    updateLoadMore(Math.min(state.limit, currentFiltered.length));
   });
 
   function resetAll() {
