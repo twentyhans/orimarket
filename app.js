@@ -6,7 +6,8 @@
     "ZALORA": "#0f766e",
     "Zalora": "#0f766e",
     "807 Garage": "#7c3aed",
-    "Senikersku": "#dc2626"
+    "Senikersku": "#dc2626",
+    "Department": "#0284c7"
   };
 
   const FALLBACK_SVG = `<svg class="img-fallback" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>`;
