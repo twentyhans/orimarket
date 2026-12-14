@@ -1,20 +1,59 @@
 (() => {
   const STORE_COLORS = {
+    "Department": "#0284c7",
     "Sports Station": "#e65100",
-    "Foot Locker": "#111827",
     "Kick Avenue": "#1d4ed8",
     "ZALORA": "#0f766e",
     "Zalora": "#0f766e",
+    "Foot Locker": "#111827",
     "807 Garage": "#7c3aed",
-    "Senikersku": "#dc2626",
-    "Department": "#0284c7"
+    "Senikersku": "#dc2626"
+  };
+
+  const COLOR_DEFS = [
+    { id: "Hitam", hex: "#1f2937", rx: /\b(black|hitam|noir|blk|obsidian|anthracite|onyx|charcoal)\b/ },
+    { id: "Putih", hex: "#f9fafb", rx: /\b(white|putih|sail|ivory|chalk|egret|wht)\b/ },
+    { id: "Abu-abu", hex: "#9ca3af", rx: /\b(grey|gray|abu|silver|ash|fog|slate|wolf|smoke|metallic|heather)\b/ },
+    { id: "Biru", hex: "#2563eb", rx: /\b(blue|biru|navy|indigo|cobalt|royal|sky|cyan|teal|denim|aqua)\b/ },
+    { id: "Cokelat / Krem", hex: "#c29b6c", rx: /\b(brown|coklat|beige|cream|krem|tan|sand|camel|mocha|chocolate|taupe|bone|oatmeal|gum)\b/ },
+    { id: "Pink / Ungu", hex: "#ec4899", rx: /\b(pink|rose|magenta|coral|mauve|peach|purple|violet|lilac|lavender|plum|ungu)\b/ },
+    { id: "Hijau", hex: "#16a34a", rx: /\b(green|hijau|olive|mint|sage|lime|forest|emerald|khaki|army)\b/ },
+    { id: "Merah", hex: "#dc2626", rx: /\b(red|merah|crimson|maroon|burgundy|scarlet|wine|cherry)\b/ },
+    { id: "Kuning / Oranye", hex: "#f59e0b", rx: /\b(yellow|kuning|gold|amber|mustard|orange|jingga|rust)\b/ }
+  ];
+
+  const GENDER_ORDER = ["Pria", "Wanita", "Unisex", "Anak / Youth", "Balita / Preschool"];
+
+  const SUBCAT_BY_CAT = {
+    Sepatu: [
+      "Sneakers & Lifestyle",
+      "Running / Lari",
+      "Bola & Futsal",
+      "Sandal & Slide",
+      "Tenis & Court",
+      "Basket"
+    ],
+    Baju: [
+      "Kaos / T-Shirt",
+      "Polo & Kemeja",
+      "Hoodie & Sweater",
+      "Jaket & Outerwear",
+      "Jersey",
+      "Singlet & Sleeveless"
+    ],
+    Celana: [
+      "Celana Pendek (Shorts)",
+      "Celana Panjang",
+      "Jogger & Trackpants",
+      "Jeans, Chino & Cargo",
+      "Legging & Tights"
+    ]
   };
 
   const FALLBACK_SVG = `<svg class="img-fallback" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>`;
   const CHECK_SVG = `<svg viewBox="0 0 20 20" width="14" height="14" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.857-9.809a.75.75 0 00-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 10-1.06 1.061l2.5 2.5a.75.75 0 001.137-.089l4-5.5z" clip-rule="evenodd"/></svg>`;
   const EXT_SVG = `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>`;
 
-  // Kata warna & kata generik yang tidak membedakan model produk
   const STOP_WORDS = new Set([
     "men", "mens", "man", "women", "womens", "woman", "unisex", "pria", "wanita", "cowok", "cewek", "adult",
     "kids", "kid", "anak", "boys", "boy", "girls", "girl", "grade", "school", "play", "pre", "preschool",
@@ -37,65 +76,77 @@
     "the", "in", "by", "edition", "collection", "pack", "series", "ka", "fx", "id", "gs"
   ]);
 
-  function detectAgeGroup(name, url) {
+  function detectAgeAndGender(name, url) {
     const s = `${name} ${url}`.toLowerCase();
     if (/(toddler|infant|babies|\bbaby\b|play[\s-]*school|pre[\s-]*school|preschool|preboys?|pregirls?|younger[\s-]*kids?|bungee[\s-]*lace|\btd\b|\bps\b|\bfx\s+samba\b)/.test(s)) {
-      return "toddler";
+      return { age: "toddler", gender: "Balita / Preschool" };
     }
     if (/(\bkids?\b|\banak\b|grade[\s-]*school|grade\s*boys?|grade\s*girls?|older[\s-]*kids?|\bjunior\b|\byouth\b|\bboys?\b|\bgirls?\b)/.test(s) && !/\bwomen/.test(s)) {
-      return "kids";
+      return { age: "kids", gender: "Anak / Youth" };
     }
-    return "adult";
+    if (/\b(women|womens|woman|wanita|cewek|ladies|wmns|ballerina|ballet|mary\s*jane|skirt|dress|bra)\b/.test(s) && !/\bunisex\b/.test(s)) {
+      return { age: "adult", gender: "Wanita" };
+    }
+    if (/\b(men|mens|man|pria|cowok)\b/.test(s) && !/\bunisex\b/.test(s)) {
+      return { age: "adult", gender: "Pria" };
+    }
+    return { age: "adult", gender: "Unisex" };
   }
 
-  function detectSubType(name, cat) {
-    const n = name.toLowerCase();
+  function detectSubLabel(name, url, cat) {
+    const n = `${name} ${url}`.toLowerCase();
     if (cat === "Sepatu") {
-      if (/\b(sandals?|slides?|flip[\s-]*flops?|clogs?|slippers?|mules?)\b/.test(n)) return "sandal";
-      if (/\b(boots?|ankle\s*boots?|chelsea)\b/.test(n)) return "boot";
-      if (/\b(futsal|indoor\s*soccer|\bin\b\s*football|turf|cleats?|fg|tf)\b/.test(n)) return "football";
-      return "sneaker";
+      if (/\b(sandals?|slides?|flip[\s-]*flops?|clogs?|slippers?|mules?)\b/.test(n)) return { key: "sandal", label: "Sandal & Slide" };
+      if (/\b(futsal|football|soccer|\bfg\b|\btf\b|cleats?|predator|tiempo|mercurial|copa|f50|ultra\s*play)\b/.test(n)) return { key: "football", label: "Bola & Futsal" };
+      if (/\b(basketball|hoops|lebron|giannis|kd\s*\d|curry|ja\s*\d|tatum|luka|harden|dame|ae\s*1|book\s*1)\b/.test(n)) return { key: "basketball", label: "Basket" };
+      if (/\b(running|runner|\brun\b|pegasus|vomero|ultraboost|adizero|novablast|kayano|nimbus|clifton|bondi|speedgoat|cloudmonster|cloudsurfer|cloudrunner|deviate\s*nitro|velocity\s*nitro|endorphin)\b/.test(n)) return { key: "running", label: "Running / Lari" };
+      if (/\b(tennis|badminton|court|padel|exceed|barricade|gel-resolution|gel-dedicate)\b/.test(n)) return { key: "court", label: "Tenis & Court" };
+      return { key: "sneaker", label: "Sneakers & Lifestyle" };
     }
     if (cat === "Baju") {
-      if (/\b(hoodies?|pullovers?|sweatshirts?|crewnecks?|fleeces?|sweaters?|cardigans?)\b/.test(n)) return "hoodie";
-      if (/\b(jackets?|jaket|windbreakers?|anoraks?|parkas?|coats?|vests?|rompi|track\s*tops?)\b/.test(n)) return "jacket";
-      if (/\b(polos?|kemeja|button|flannels?|oxford\s*shirts?)\b/.test(n)) return "shirt";
-      if (/\b(tanks?|singlets?|sleeveless|bra)\b/.test(n)) return "tank";
-      if (/\b(jerseys?)\b/.test(n)) return "jersey";
-      return "tee";
+      if (/\b(hoodies?|pullovers?|sweatshirts?|crewnecks?|fleeces?|sweaters?|cardigans?)\b/.test(n)) return { key: "hoodie", label: "Hoodie & Sweater" };
+      if (/\b(jackets?|jaket|windbreakers?|anoraks?|parkas?|coats?|vests?|rompi|track\s*tops?)\b/.test(n)) return { key: "jacket", label: "Jaket & Outerwear" };
+      if (/\b(jerseys?)\b/.test(n)) return { key: "jersey", label: "Jersey" };
+      if (/\b(polos?|kemeja|button|flannels?|collar)\b/.test(n)) return { key: "shirt", label: "Polo & Kemeja" };
+      if (/\b(tanks?|singlets?|sleeveless|bra)\b/.test(n)) return { key: "tank", label: "Singlet & Sleeveless" };
+      return { key: "tee", label: "Kaos / T-Shirt" };
     }
     if (cat === "Celana") {
-      if (/\b(shorts?|celana\s*pendek|boardshorts?|trunks?)\b/.test(n)) return "shorts";
-      if (/\b(jeans?|denims?)\b/.test(n)) return "jeans";
-      if (/\b(leggings?|tights?)\b/.test(n)) return "legging";
-      if (/\b(skirts?|rok)\b/.test(n)) return "skirt";
-      if (/\b(chinos?|trousers?|slacks?)\b/.test(n)) return "chino";
-      return "pants";
+      if (/\b(shorts?|celana\s*pendek|boardshorts?|trunks?)\b/.test(n)) return { key: "shorts", label: "Celana Pendek (Shorts)" };
+      if (/\b(joggers?|sweatpants?|trackpants?|training\s*pants?)\b/.test(n)) return { key: "jogger", label: "Jogger & Trackpants" };
+      if (/\b(leggings?|tights?)\b/.test(n)) return { key: "legging", label: "Legging & Tights" };
+      if (/\b(jeans?|denims?|chinos?|cargos?)\b/.test(n)) return { key: "chino", label: "Jeans, Chino & Cargo" };
+      return { key: "pants", label: "Celana Panjang" };
     }
-    return "other";
+    return { key: "other", label: "Lainnya" };
+  }
+
+  function detectColors(name, url) {
+    const s = `${name} ${url}`.toLowerCase();
+    const out = [];
+    for (const c of COLOR_DEFS) {
+      if (c.rx.test(s)) out.push(c.id);
+    }
+    return out;
   }
 
   function extractStyleCode(p) {
     const blob = `${p.sku || ""} ${p.url || ""} ${p.image || ""} ${p.name || ""}`.toLowerCase();
     const brand = (p.brand || "").toLowerCase();
 
-    // Nike / Jordan: cw2288-111, hj4320-001, hf0015-002
     let m = blob.match(/\b([a-z]{2}\d{4})[-_](\d{3})\b/);
     if (m) return { full: `${m[1]}-${m[2]}`, base: m[1] };
 
-    // Puma: 398846-01
     if (brand === "puma") {
       m = blob.match(/\b(\d{6})[-_](\d{2})\b/);
       if (m) return { full: `${m[1]}-${m[2]}`, base: m[1] };
     }
 
-    // New Balance: mr530sg, m1906rch, bb550pb1, u740bm2, u9060eca
     if (brand === "new balance") {
       m = blob.match(/\b((?:mr|ml|ms|mt|mw|bb|gr|gs|u|m|w)(?:327|480|530|550|574|580|610|740|860|880|990|991|992|993|1080|1906|2002|9060)[a-z0-9]{2,4})\b/);
       if (m) return { full: m[1], base: m[1].slice(0, -2) };
     }
 
-    // Converse: a16647c, 162058c
     if (brand === "converse") {
       m = blob.match(/\b((?:con)?a\d{5}c|1\d{5}c)\b/);
       if (m) {
@@ -104,19 +155,22 @@
       }
     }
 
-    // Adidas: b75806, jp7149, ih6561, ji2060, id0477
+    if (brand === "asics") {
+      m = blob.match(/\b(1\d{3}[a-z]\d{3})[-_]?(\d{3})?\b/);
+      if (m) return { full: m[2] ? `${m[1]}-${m[2]}` : m[1], base: m[1] };
+    }
+
     if (brand === "adidas") {
       const candidates = blob.match(/\b([a-z]{2}\d{4})\b/g) || [];
       for (const c of candidates) {
-        if (!/^(sp|sk|nb|mr|ml|uk|us|eu|id\d{0}|rp)/.test(c) || /^id\d{4}$/.test(c)) {
-          if (!/^(sp\d{4}|sk\d{4})/.test(c)) return { full: c, base: c };
+        if (!/^(sp\d{4}|sk\d{4}|nb\d{4}|mr\d{4}|ml\d{4}|uk\d{4}|us\d{4}|eu\d{4}|rp\d{4})/.test(c)) {
+          return { full: c, base: c };
         }
       }
     }
     return { full: "", base: "" };
   }
 
-  // Ekstraksi nama model kanonik agar Samba OG tidak tercampur Samba Jane, Vomero 5 tidak tercampur Vomero 18, dst.
   function extractCanonicalModel(p) {
     const n = p.name.toLowerCase().replace(/['’]/g, "");
     const b = p.brand;
@@ -208,7 +262,6 @@
         let code = nbm[1];
         if (/^1906/.test(code)) code = /\blace\b/.test(n) ? "1906-lace" : "1906r";
         if (/^2002/.test(code)) code = "2002r";
-        if (/^990/.test(code)) code = code;
         return `nb-${code}`;
       }
     }
@@ -220,6 +273,9 @@
         return "speedcat-og";
       }
       if (/\bpalermo\b/.test(n)) return "palermo";
+      if (/\bdeviate\s*nitro\s*(elite\s*\d+|\d+)\b/.test(n)) {
+        return "deviate-nitro-" + n.match(/\bdeviate\s*nitro\s*(elite\s*\d+|\d+)\b/)[1].replace(/\s+/g, "-");
+      }
       if (/\bsuede\s*(classic|xl)?\b/.test(n)) return /\bxl\b/.test(n) ? "suede-xl" : "suede-classic";
     }
 
@@ -235,6 +291,10 @@
     }
 
     if (b === "Asics") {
+      const nb = n.match(/\bnovablast\s*(\d+)\b/);
+      if (nb) return `novablast-${nb[1]}`;
+      const sb = n.match(/\bsuperblast\s*(\d+)?\b/);
+      if (sb) return `superblast-${sb[1] || "1"}`;
       const gm = n.match(/\bgel[\s-]*(kayano\s*\d+|nyc|1130|nimbus\s*\d+|quantum\s*\d*|cumulus\s*\d+)\b/);
       if (gm) return "gel-" + gm[1].replace(/\s+/g, "-");
       if (/\bgt[\s-]*2160\b/.test(n)) return "gt-2160";
@@ -274,11 +334,8 @@
 
     const out = [];
     for (const w of cleaned.split(/\s+/)) {
-      if (!w) continue;
-      if (brandParts.has(w)) continue;
-      if (STOP_WORDS.has(w)) continue;
+      if (!w || brandParts.has(w) || STOP_WORDS.has(w)) continue;
       if (w === "cloud" && brand !== "On") continue;
-      // Simpan angka model penting (mis. 530, 550, 90, 97, 70, 5) dan kata >= 2 huruf
       if (w.length >= 2 || /^\d+$/.test(w)) {
         if (!out.includes(w)) out.push(w);
       }
@@ -292,13 +349,15 @@
     const name = (p.name || "").trim();
     const retail = p.retail && p.retail > p.price ? p.retail : p.price;
     const discount = p.discount != null ? p.discount : Math.round((retail - p.price) * 100 / retail);
-    const searchBlob = `${name} ${brand} ${p.category || ""} ${p.seller || ""} ${p.sku || ""}`.toLowerCase();
-    const age = detectAgeGroup(name, p.url || "");
-    const subType = detectSubType(name, p.category);
+    const saving = Math.max(0, retail - p.price);
+    const ag = detectAgeAndGender(name, p.url || "");
+    const subInfo = detectSubLabel(name, p.url || "", p.category);
+    const colors = detectColors(name, p.url || "");
     const style = extractStyleCode(p);
     const canonModel = extractCanonicalModel({ name, brand });
-    const modelGroup = canonModel ? `${brand}|${p.category}|${age}|${canonModel}` : "";
+    const modelGroup = canonModel ? `${brand}|${p.category}|${ag.age}|${canonModel}` : "";
     const sigTokens = extractSigTokens(name, brand);
+    const searchBlob = `${name} ${brand} ${p.category || ""} ${subInfo.label} ${p.seller || ""} ${p.sku || ""} ${style.full}`.toLowerCase();
 
     return {
       ...p,
@@ -307,18 +366,22 @@
       name,
       retail,
       discount,
+      _saving: saving,
       _blob: searchBlob,
-      _age: age,
-      _sub: subType,
+      _age: ag.age,
+      _gender: ag.gender,
+      _sub: subInfo.key,
+      _subLabel: subInfo.label,
+      _colors: colors,
       _skuFull: style.full,
       _skuBase: style.base,
       _canon: canonModel,
       _mgroup: modelGroup,
-      _sig: sigTokens
+      _sig: sigTokens,
+      _storeCount: 1
     };
   });
 
-  // Hitung IDF tiap token model untuk kemiripan presisi pada baju/celana/sepatu non-kanonik
   const docFreq = new Map();
   for (const p of all) {
     for (const t of p._sig) docFreq.set(t, (docFreq.get(t) || 0) + 1);
@@ -326,7 +389,6 @@
   const N_DOCS = Math.max(1, all.length);
   const idf = t => Math.log(1 + N_DOCS / (docFreq.get(t) || 1));
 
-  // Kelompokkan lintas toko berdasarkan _mgroup atau _skuFull agar kartu menampilkan "Ada di X toko · mulai Rp..."
   const groupStats = new Map();
   for (const p of all) {
     const keys = [];
@@ -345,15 +407,24 @@
   }
 
   function getMultiStoreInfo(p) {
+    let best = null;
     if (p._skuFull) {
       const gs = groupStats.get("S:" + p._skuFull);
-      if (gs && gs.stores.size >= 2) return { stores: gs.stores.size, minPrice: gs.minPrice, exact: true };
+      if (gs && gs.stores.size >= 2) best = { stores: gs.stores.size, minPrice: gs.minPrice, exact: true };
     }
     if (p._mgroup) {
       const gm = groupStats.get("M:" + p._mgroup);
-      if (gm && gm.stores.size >= 2) return { stores: gm.stores.size, minPrice: gm.minPrice, exact: false };
+      if (gm && gm.stores.size >= 2 && (!best || gm.stores.size > best.stores)) {
+        best = { stores: gm.stores.size, minPrice: gm.minPrice, exact: false };
+      }
     }
-    return null;
+    return best;
+  }
+
+  for (const p of all) {
+    const ms = getMultiStoreInfo(p);
+    p._ms = ms;
+    p._storeCount = ms ? ms.stores : 1;
   }
 
   const $ = id => document.getElementById(id);
@@ -364,15 +435,23 @@
   const state = {
     q: "",
     cat: "",
+    subCats: new Set(),
     promo: "",
     min: 0,
     max: Infinity,
     sellers: new Set(),
+    multiStoreOnly: false,
+    adultOnly: false,
+    genders: new Set(),
     brands: new Set(),
     brandQuery: "",
+    showAllSubs: false,
+    showAllBrands: false,
+    colors: new Set(),
     sort: "rel",
     view: "grid",
-    limit: PAGE_SIZE
+    limit: PAGE_SIZE,
+    sidebarCollapsed: false
   };
 
   let currentFiltered = [];
@@ -382,34 +461,259 @@
     ? `${all.length.toLocaleString("id-ID")} produk · ${sellerTotal} toko resmi · ${window.UPDATED}`
     : `${all.length.toLocaleString("id-ID")} produk · ${sellerTotal} toko resmi`;
 
-  function countBy(items, key) {
-    const m = new Map();
-    for (const p of items) m.set(p[key], (m.get(p[key]) || 0) + 1);
-    return m;
+  // Urutan dasar toko & merek
+  const baseSellerOrder = [...new Set(all.map(p => p.seller))];
+  const baseBrandTotals = new Map();
+  for (const p of all) baseBrandTotals.set(p.brand, (baseBrandTotals.get(p.brand) || 0) + 1);
+  baseSellerOrder.sort((a, b) => {
+    let ca = 0, cb = 0;
+    for (const p of all) { if (p.seller === a) ca++; else if (p.seller === b) cb++; }
+    return cb - ca;
+  });
+  const baseBrandsSorted = [...baseBrandTotals.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(x => x[0]);
+
+  // Uji apakah item cocok dengan seluruh filter KECUALI satu faset `skipFacet` (untuk hitungan angka real-time yang akurat)
+  function matchesFilters(p, qTerms, skipFacet) {
+    if (qTerms.length && !qTerms.every(t => p._blob.includes(t))) return false;
+    if (skipFacet !== "cat" && state.cat && p.category !== state.cat) return false;
+    if (skipFacet !== "sub" && state.subCats.size && !state.subCats.has(p._subLabel)) return false;
+    if (skipFacet !== "seller" && state.sellers.size && !state.sellers.has(p.seller)) return false;
+    if (skipFacet !== "multi" && state.multiStoreOnly && p._storeCount < 2) return false;
+    if (skipFacet !== "adult" && state.adultOnly && p._age !== "adult") return false;
+    if (skipFacet !== "gender" && state.genders.size && !state.genders.has(p._gender)) return false;
+    if (skipFacet !== "brand" && state.brands.size && !state.brands.has(p.brand)) return false;
+    if (skipFacet !== "color" && state.colors.size && !p._colors.some(c => state.colors.has(c))) return false;
+    if (skipFacet !== "promo") {
+      if (state.promo === "0" && p.discount !== 0) return false;
+      if (state.promo && state.promo !== "0" && p.discount < Number(state.promo)) return false;
+    }
+    if (skipFacet !== "price" && (p.price < state.min || p.price > state.max)) return false;
+    return true;
   }
 
-  const allSellers = [...countBy(all, "seller").entries()].sort((a, b) => b[1] - a[1]);
-  const allBrands = [...countBy(all, "brand").entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  function renderFacets(qTerms) {
+    // 1. Category tab counts
+    const catCounts = { "": 0, Sepatu: 0, Baju: 0, Celana: 0 };
+    for (const p of all) {
+      if (matchesFilters(p, qTerms, "cat")) {
+        catCounts[""]++;
+        if (catCounts[p.category] != null) catCounts[p.category]++;
+      }
+    }
+    document.querySelectorAll(".cat-tab").forEach(btn => {
+      const c = btn.dataset.cat;
+      const label = c || "Semua";
+      btn.innerHTML = `${esc(label)} <span class="tab-cnt">${(catCounts[c] || 0).toLocaleString("id-ID")}</span>`;
+      btn.classList.toggle("active", c === state.cat);
+    });
 
-  function renderCheckboxes() {
-    $("sellerList").innerHTML = allSellers.map(([seller, cnt]) => `
-      <label class="check-row">
-        <input type="checkbox" data-seller="${esc(seller)}" ${state.sellers.has(seller) ? "checked" : ""}>
-        <span class="store-dot" style="background:${STORE_COLORS[seller] || "#1a73e8"}"></span>
-        <span class="item-label">${esc(seller)}</span>
-        <span class="item-count">${cnt.toLocaleString("id-ID")}</span>
-      </label>
-    `).join("");
+    // 2. Sub-categories (kontekstual dengan kategori yang aktif)
+    const subCounts = new Map();
+    for (const p of all) {
+      if (matchesFilters(p, qTerms, "sub")) {
+        subCounts.set(p._subLabel, (subCounts.get(p._subLabel) || 0) + 1);
+      }
+    }
+    const allowedSubs = state.cat
+      ? (SUBCAT_BY_CAT[state.cat] || [])
+      : [...SUBCAT_BY_CAT.Sepatu, ...SUBCAT_BY_CAT.Baju, ...SUBCAT_BY_CAT.Celana].sort((a, b) => {
+          const ca = state.subCats.has(a) ? 1 : 0;
+          const cb = state.subCats.has(b) ? 1 : 0;
+          if (ca !== cb) return cb - ca;
+          return (subCounts.get(b) || 0) - (subCounts.get(a) || 0);
+        });
 
+    const SUB_TOP = 6;
+    const shownSubs = (state.cat || state.showAllSubs) ? allowedSubs : allowedSubs.slice(0, SUB_TOP);
+    $("subCatList").innerHTML = shownSubs.map(sub => {
+      const cnt = subCounts.get(sub) || 0;
+      const checked = state.subCats.has(sub);
+      return `
+        <label class="check-row ${checked ? "checked" : ""} ${cnt === 0 && !checked ? "zero" : ""}">
+          <input type="checkbox" data-sub="${esc(sub)}" ${checked ? "checked" : ""}>
+          <span class="item-label">${esc(sub)}</span>
+          <span class="item-count">${cnt.toLocaleString("id-ID")}</span>
+        </label>`;
+    }).join("");
+
+    const toggleSubsBtn = $("toggleSubsBtn");
+    if (!state.cat && allowedSubs.length > SUB_TOP) {
+      toggleSubsBtn.hidden = false;
+      toggleSubsBtn.textContent = state.showAllSubs
+        ? "Ringkas jenis barang"
+        : `+ Lihat semua ${allowedSubs.length} jenis barang`;
+    } else {
+      toggleSubsBtn.hidden = true;
+    }
+
+    // 3. Sellers
+    const sellerCounts = new Map();
+    for (const p of all) {
+      if (matchesFilters(p, qTerms, "seller")) {
+        sellerCounts.set(p.seller, (sellerCounts.get(p.seller) || 0) + 1);
+      }
+    }
+    $("sellerList").innerHTML = baseSellerOrder.map(seller => {
+      const cnt = sellerCounts.get(seller) || 0;
+      const checked = state.sellers.has(seller);
+      return `
+        <label class="check-row ${checked ? "checked" : ""} ${cnt === 0 && !checked ? "zero" : ""}">
+          <input type="checkbox" data-seller="${esc(seller)}" ${checked ? "checked" : ""}>
+          <span class="store-dot" style="background:${STORE_COLORS[seller] || "#1a73e8"}"></span>
+          <span class="item-label">${esc(seller)}</span>
+          <span class="item-count">${cnt.toLocaleString("id-ID")}</span>
+        </label>`;
+    }).join("");
+
+    // 4. Gender & Usia
+    const genderCounts = new Map();
+    for (const p of all) {
+      if (matchesFilters(p, qTerms, "gender")) {
+        genderCounts.set(p._gender, (genderCounts.get(p._gender) || 0) + 1);
+      }
+    }
+    $("genderList").innerHTML = GENDER_ORDER.map(g => {
+      const cnt = genderCounts.get(g) || 0;
+      const checked = state.genders.has(g);
+      return `
+        <label class="check-row ${checked ? "checked" : ""} ${cnt === 0 && !checked ? "zero" : ""}">
+          <input type="checkbox" data-gender="${esc(g)}" ${checked ? "checked" : ""}>
+          <span class="item-label">${esc(g)}</span>
+          <span class="item-count">${cnt.toLocaleString("id-ID")}</span>
+        </label>`;
+    }).join("");
+
+    // 5. Brands (yang dicentang di atas, lalu berdasarkan jumlah produk saat ini, tampil rapi Top 8 kecuali diperluas/dicari)
+    const brandCounts = new Map();
+    for (const p of all) {
+      if (matchesFilters(p, qTerms, "brand")) {
+        brandCounts.set(p.brand, (brandCounts.get(p.brand) || 0) + 1);
+      }
+    }
     const bq = state.brandQuery.toLowerCase();
-    const visibleBrands = allBrands.filter(([b]) => !bq || b.toLowerCase().includes(bq));
-    $("brandList").innerHTML = visibleBrands.length ? visibleBrands.map(([brand, cnt]) => `
-      <label class="check-row">
-        <input type="checkbox" data-brand="${esc(brand)}" ${state.brands.has(brand) ? "checked" : ""}>
-        <span class="item-label">${esc(brand)}</span>
-        <span class="item-count">${cnt.toLocaleString("id-ID")}</span>
-      </label>
-    `).join("") : `<div style="color:#5f6368;font-size:.8rem;padding:6px">Merek tidak ditemukan</div>`;
+    const filteredBrands = baseBrandsSorted
+      .filter(b => (!bq || b.toLowerCase().includes(bq)) && ((brandCounts.get(b) || 0) > 0 || state.brands.has(b)))
+      .sort((a, b) => {
+        const ca = state.brands.has(a) ? 1 : 0;
+        const cb = state.brands.has(b) ? 1 : 0;
+        if (ca !== cb) return cb - ca;
+        return (brandCounts.get(b) || 0) - (brandCounts.get(a) || 0) || a.localeCompare(b);
+      });
+
+    const TOP_N = 8;
+    const shownBrands = (bq || state.showAllBrands) ? filteredBrands : filteredBrands.slice(0, TOP_N);
+    $("brandList").innerHTML = shownBrands.length ? shownBrands.map(brand => {
+      const cnt = brandCounts.get(brand) || 0;
+      const checked = state.brands.has(brand);
+      return `
+        <label class="check-row ${checked ? "checked" : ""}">
+          <input type="checkbox" data-brand="${esc(brand)}" ${checked ? "checked" : ""}>
+          <span class="item-label">${esc(brand)}</span>
+          <span class="item-count">${cnt.toLocaleString("id-ID")}</span>
+        </label>`;
+    }).join("") : `<div style="color:#5f6368;font-size:.79rem;padding:6px">Merek tidak ditemukan</div>`;
+
+    const toggleBrandsBtn = $("toggleBrandsBtn");
+    if (!bq && filteredBrands.length > TOP_N) {
+      toggleBrandsBtn.hidden = false;
+      toggleBrandsBtn.textContent = state.showAllBrands
+        ? "Ringkas daftar merek"
+        : `+ Lihat semua ${filteredBrands.length} merek`;
+    } else {
+      toggleBrandsBtn.hidden = true;
+    }
+
+    // 6. Visual Color Swatches
+    const colorCounts = new Map();
+    for (const p of all) {
+      if (matchesFilters(p, qTerms, "color")) {
+        for (const c of p._colors) colorCounts.set(c, (colorCounts.get(c) || 0) + 1);
+      }
+    }
+    $("colorList").innerHTML = COLOR_DEFS.map(c => {
+      const cnt = colorCounts.get(c.id) || 0;
+      const active = state.colors.has(c.id);
+      return `
+        <button type="button" class="color-chip ${active ? "active" : ""}" data-color="${esc(c.id)}">
+          <span class="c-swatch" style="background:${c.hex}"></span>
+          <span class="c-name">${esc(c.id)}</span>
+          <span class="c-cnt">${cnt.toLocaleString("id-ID")}</span>
+        </button>`;
+    }).join("");
+  }
+
+  function setBadge(id, count) {
+    const el = $(id);
+    if (!el) return;
+    el.hidden = count <= 0;
+    el.textContent = count;
+  }
+
+  function syncUIControls() {
+    $("clearQ").hidden = !state.q;
+    $("multiStoreCheck").checked = state.multiStoreOnly;
+    $("adultOnlyCheck").checked = state.adultOnly;
+    $("quickAdultBtn").classList.toggle("active", state.adultOnly);
+    $("quickMultiBtn").classList.toggle("active", state.multiStoreOnly);
+
+    document.querySelectorAll(".p-pill").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.promo === state.promo);
+    });
+    document.querySelectorAll(".chip[data-qpromo]").forEach(btn => {
+      btn.classList.toggle("active", state.promo === btn.dataset.qpromo);
+    });
+    document.querySelectorAll("#pricePresets .preset-link").forEach(btn => {
+      const bMin = Number(btn.dataset.min) || 0;
+      const bMax = btn.dataset.max ? Number(btn.dataset.max) : Infinity;
+      btn.classList.toggle("active", state.min === bMin && state.max === bMax);
+    });
+
+    // Section badges
+    const hasPrice = state.min > 0 || state.max < Infinity;
+    setBadge("badgeSub", state.subCats.size);
+    setBadge("badgeSeller", state.sellers.size + (state.multiStoreOnly ? 1 : 0));
+    setBadge("badgePromo", state.promo !== "" ? 1 : 0);
+    setBadge("badgePrice", hasPrice ? 1 : 0);
+    setBadge("badgeGender", state.genders.size + (state.adultOnly ? 1 : 0));
+    setBadge("badgeBrand", state.brands.size);
+    setBadge("badgeColor", state.colors.size);
+
+    // Active filter chips
+    const tags = [];
+    if (state.cat) tags.push({ label: `Kategori: ${state.cat}`, clear: () => { state.cat = ""; state.subCats.clear(); } });
+    for (const sc of state.subCats) tags.push({ label: sc, clear: () => { state.subCats.delete(sc); } });
+    if (state.adultOnly) tags.push({ label: "Dewasa Saja", clear: () => { state.adultOnly = false; } });
+    for (const g of state.genders) tags.push({ label: `Usia/Gender: ${g}`, clear: () => { state.genders.delete(g); } });
+    if (state.multiStoreOnly) tags.push({ label: "Ada di ≥ 2 Toko", clear: () => { state.multiStoreOnly = false; } });
+    if (state.promo === "1") tags.push({ label: "Semua Promo", clear: () => { state.promo = ""; } });
+    else if (state.promo === "0") tags.push({ label: "Harga Retail Normal", clear: () => { state.promo = ""; } });
+    else if (state.promo) tags.push({ label: `Diskon ≥ ${state.promo}%`, clear: () => { state.promo = ""; } });
+    if (hasPrice) {
+      const minTxt = state.min > 0 ? rp(state.min) : "Rp 0";
+      const maxTxt = state.max < Infinity ? rp(state.max) : "∞";
+      tags.push({ label: `${minTxt} – ${maxTxt}`, clear: () => { state.min = 0; state.max = Infinity; $("min").value = ""; $("max").value = ""; } });
+    }
+    for (const s of state.sellers) tags.push({ label: `Toko: ${s}`, clear: () => { state.sellers.delete(s); } });
+    for (const b of state.brands) tags.push({ label: `Merek: ${b}`, clear: () => { state.brands.delete(b); } });
+    for (const c of state.colors) tags.push({ label: `Warna: ${c}`, clear: () => { state.colors.delete(c); } });
+
+    $("resetAllBtn").hidden = tags.length === 0 && !state.q;
+    $("activeFilterBar").hidden = tags.length === 0;
+    $("filterBadgeCount").hidden = tags.length === 0;
+    $("filterBadgeCount").textContent = tags.length;
+    $("toggleSidebarBtn").classList.toggle("has-active", tags.length > 0);
+    $("sidebarActiveSummary").textContent = tags.length ? `${tags.length} filter aktif` : "Semua produk";
+
+    $("activeTags").innerHTML = tags.map((t, i) =>
+      `<button type="button" class="active-tag" data-tag-idx="${i}">${esc(t.label)} &times;</button>`
+    ).join("");
+    $("activeTags").querySelectorAll(".active-tag").forEach(btn => {
+      btn.addEventListener("click", () => {
+        tags[Number(btn.dataset.tagIdx)].clear();
+        state.limit = PAGE_SIZE;
+        render();
+      });
+    });
   }
 
   function scoreRelevance(p, qTerms) {
@@ -429,54 +733,6 @@
     return score;
   }
 
-  function syncUIControls() {
-    $("clearQ").hidden = !state.q;
-    document.querySelectorAll(".cat-tab").forEach(btn => {
-      btn.classList.toggle("active", btn.dataset.cat === state.cat);
-    });
-    document.querySelectorAll("input[name='promoRadio']").forEach(r => {
-      r.checked = r.value === state.promo;
-    });
-    document.querySelectorAll(".chip[data-qpromo]").forEach(btn => {
-      btn.classList.toggle("active", state.promo === btn.dataset.qpromo);
-    });
-    document.querySelectorAll(".chip[data-qmax]").forEach(btn => {
-      btn.classList.toggle("active", state.min === 0 && state.max === Number(btn.dataset.qmax));
-    });
-    document.querySelectorAll(".chip[data-qrange]").forEach(btn => {
-      const [lo, hi] = btn.dataset.qrange.split("-").map(Number);
-      btn.classList.toggle("active", state.min === lo && state.max === hi);
-    });
-
-    const tags = [];
-    if (state.cat) tags.push({ label: `Kategori: ${state.cat}`, clear: () => { state.cat = ""; } });
-    if (state.promo === "1") tags.push({ label: "Sedang Promo", clear: () => { state.promo = ""; } });
-    else if (state.promo === "0") tags.push({ label: "Harga Retail Normal", clear: () => { state.promo = ""; } });
-    else if (state.promo) tags.push({ label: `Diskon ≥ ${state.promo}%`, clear: () => { state.promo = ""; } });
-    if (state.min > 0 || state.max < Infinity) {
-      const minTxt = state.min > 0 ? rp(state.min) : "Rp 0";
-      const maxTxt = state.max < Infinity ? rp(state.max) : "∞";
-      tags.push({ label: `${minTxt} – ${maxTxt}`, clear: () => { state.min = 0; state.max = Infinity; $("min").value = ""; $("max").value = ""; } });
-    }
-    for (const s of state.sellers) tags.push({ label: `Toko: ${s}`, clear: () => { state.sellers.delete(s); renderCheckboxes(); } });
-    for (const b of state.brands) tags.push({ label: `Merek: ${b}`, clear: () => { state.brands.delete(b); renderCheckboxes(); } });
-
-    $("resetAllBtn").hidden = tags.length === 0 && !state.q;
-    $("mobileFilterCount").hidden = tags.length === 0;
-    $("mobileFilterCount").textContent = tags.length;
-
-    $("activeTags").innerHTML = tags.map((t, i) =>
-      `<button type="button" class="active-tag" data-tag-idx="${i}">${esc(t.label)} &times;</button>`
-    ).join("");
-    $("activeTags").querySelectorAll(".active-tag").forEach(btn => {
-      btn.addEventListener("click", () => {
-        tags[Number(btn.dataset.tagIdx)].clear();
-        state.limit = PAGE_SIZE;
-        render();
-      });
-    });
-  }
-
   function cardHTML(p) {
     const color = STORE_COLORS[p.seller] || "#1a73e8";
     const imgBlock = p.image
@@ -485,7 +741,7 @@
 
     const dealBadge = p.discount > 0 ? `<span class="deal-badge">-${p.discount}%</span>` : "";
     const oldPrice = p.discount > 0 ? `<span class="price-old">${rp(p.retail)}</span>` : "";
-    const ms = getMultiStoreInfo(p);
+    const ms = p._ms;
     const compareText = ms
       ? `Bandingkan ${ms.stores} toko &middot; mulai ${rp(ms.minPrice)}`
       : "Cek detail &amp; perbandingan";
@@ -496,7 +752,7 @@
           <div class="card-media">${dealBadge}${imgBlock}</div>
           <div class="card-body">
             <div class="list-main">
-              <div class="card-brand">${esc(p.brand)} · ${esc(p.category)}${p._age !== "adult" ? " · Anak" : ""}</div>
+              <div class="card-brand">${esc(p.brand)} &middot; ${esc(p._subLabel)}${p._age !== "adult" ? " &middot; Anak" : ""}</div>
               <h3 class="card-title">${esc(p.name)}</h3>
               <div class="card-seller">
                 <span class="store-dot" style="background:${color}"></span>
@@ -521,7 +777,7 @@
         <div class="card-media">
           ${dealBadge}
           ${imgBlock}
-          <span class="cat-pill">${esc(p.category)}${p._age !== "adult" ? " · Anak" : ""}</span>
+          <span class="cat-pill">${esc(p._subLabel)}${p._age !== "adult" ? " · Anak" : ""}</span>
         </div>
         <div class="card-body">
           <div class="card-brand">${esc(p.brand)}</div>
@@ -544,19 +800,11 @@
   }
 
   function render() {
-    syncUIControls();
     const qTerms = state.q.toLowerCase().split(/\s+/).filter(Boolean);
+    renderFacets(qTerms);
+    syncUIControls();
 
-    currentFiltered = all.filter(p => {
-      if (qTerms.length && !qTerms.every(t => p._blob.includes(t))) return false;
-      if (state.cat && p.category !== state.cat) return false;
-      if (state.sellers.size && !state.sellers.has(p.seller)) return false;
-      if (state.brands.size && !state.brands.has(p.brand)) return false;
-      if (state.promo === "0" && p.discount !== 0) return false;
-      if (state.promo && state.promo !== "0" && p.discount < Number(state.promo)) return false;
-      if (p.price < state.min || p.price > state.max) return false;
-      return true;
-    });
+    currentFiltered = all.filter(p => matchesFilters(p, qTerms, ""));
 
     if (state.sort === "asc") {
       currentFiltered.sort((a, b) => a.price - b.price);
@@ -564,6 +812,12 @@
       currentFiltered.sort((a, b) => b.price - a.price);
     } else if (state.sort === "disc") {
       currentFiltered.sort((a, b) => b.discount - a.discount || a.price - b.price);
+    } else if (state.sort === "save") {
+      currentFiltered.sort((a, b) => b._saving - a._saving || b.discount - a.discount);
+    } else if (state.sort === "stores") {
+      currentFiltered.sort((a, b) => b._storeCount - a._storeCount || a.price - b.price);
+    } else if (state.sort === "az") {
+      currentFiltered.sort((a, b) => a.name.localeCompare(b.name));
     } else if (qTerms.length) {
       currentFiltered.sort((a, b) => scoreRelevance(b, qTerms) - scoreRelevance(a, qTerms) || a.price - b.price);
     } else {
@@ -586,6 +840,7 @@
 
     const activeStores = new Set(currentFiltered.map(p => p.seller)).size;
     $("count").innerHTML = `Menampilkan <strong>${currentFiltered.length.toLocaleString("id-ID")}</strong> produk ori dari <strong>${activeStores}</strong> toko resmi`;
+    $("applyMobileBtn").textContent = `Lihat ${currentFiltered.length.toLocaleString("id-ID")} Produk`;
 
     const slice = currentFiltered.slice(0, state.limit);
     const grid = $("grid");
@@ -595,7 +850,7 @@
       grid.innerHTML = `
         <div class="empty-state">
           <h3>Tidak ada produk yang cocok</h3>
-          <p>Coba kurangi filter harga/toko atau gunakan kata kunci yang lebih umum.</p>
+          <p>Coba hapus beberapa filter aktif atau gunakan kata kunci pencarian yang lebih umum.</p>
         </div>`;
     } else {
       grid.innerHTML = slice.map(cardHTML).join("");
@@ -613,9 +868,6 @@
     }
   }
 
-  // Algoritma 2-Tingkat:
-  // 1) exactModels: kode seri sama ATAU model kanonik sama ATAU kecocokan token model IDF sangat tinggi (>= 0.68) pada brand + kategori + kelompok usia + subtipe yang sama.
-  // 2) alternatives: produk sejenis dari brand, kategori, usia, subtipe, dan rentang harga yang sebanding.
   function findComparisons(target) {
     const exactModels = [];
     const alternatives = [];
@@ -626,32 +878,26 @@
 
     for (const p of all) {
       if (p._id === target._id) continue;
-      // Wajib kategori sama & kelompok usia sama (dewasa tidak boleh dicampur sepatu bayi/anak)
       if (p.category !== target.category) continue;
       if (p._age !== target._age) continue;
 
-      // 1a. Kode SKU pabrikan sama persis (lintas merek penulisan pun pasti barang sama)
       if (target._skuFull && p._skuFull && target._skuFull === p._skuFull) {
         exactModels.push({ p, badge: "Seri & Warna Sama", priority: 100 + (p.seller !== target.seller ? 10 : 0) });
         continue;
       }
 
-      // Selanjutnya wajib merek sama dan subtipe sama (hoodie != kaos, celana pendek != celana panjang, sandal != sneaker)
       if (p.brand !== target.brand) continue;
       if (p._sub !== target._sub) continue;
 
-      // 1b. Kode SKU dasar sama (model sama beda warna, mis. Puma 398846-01 vs 398846-02, Nike CW2288-111 vs CW2288-001)
       if (target._skuBase && p._skuBase && target._skuBase.length >= 5 && target._skuBase === p._skuBase) {
         exactModels.push({ p, badge: "Model Sama", priority: 90 + (p.seller !== target.seller ? 8 : 0) });
         continue;
       }
 
-      // 1c. Kedua produk punya model kanonik: hanya cocok jika model kanoniknya SAMA PERSIS
       if (target._canon && p._canon) {
         if (target._canon === p._canon) {
           exactModels.push({ p, badge: "Model Sama", priority: 85 + (p.seller !== target.seller ? 8 : 0) });
         } else {
-          // Beda model kanonik di brand sama -> bisa masuk alternatif jika harga sebanding
           const ratio = p.price / target.price;
           if (ratio >= 0.55 && ratio <= 1.85) {
             alternatives.push({ p, score: 1 + (p.seller !== target.seller ? 0.5 : 0) });
@@ -660,7 +906,6 @@
         continue;
       }
 
-      // Jika hanya salah satu punya model kanonik terkenal, jangan anggap model sama
       if (target._canon || p._canon) {
         const ratio = p.price / target.price;
         if (ratio >= 0.6 && ratio <= 1.7) {
@@ -669,7 +914,6 @@
         continue;
       }
 
-      // 1d. Pencocokan token model berbobot IDF (untuk pakaian, celana, atau sepatu seri lainnya)
       let sharedWeight = 0;
       let sharedCount = 0;
       for (const w of p._sig) {
@@ -691,7 +935,6 @@
       }
     }
 
-    // Utamakan penawaran termurah dari TIAP toko berbeda lebih dulu (agar perbandingan lintas toko langsung terlihat), baru varian warna tambahan
     exactModels.sort((a, b) => a.p.price - b.p.price || b.priority - a.priority);
     const firstPerStore = [];
     const extraColorways = [];
@@ -749,7 +992,8 @@
       </div>
       <div class="drawer-badges">
         <span class="pill-neutral">${esc(p.brand)}</span>
-        <span class="pill-neutral">${esc(p.category)}${p._age !== "adult" ? " · Anak" : ""}</span>
+        <span class="pill-neutral">${esc(p._subLabel)}</span>
+        <span class="pill-neutral">${esc(p._gender)}</span>
         ${p._skuFull ? `<span class="pill-neutral">SKU: ${esc(p._skuFull.toUpperCase())}</span>` : ""}
         ${p.discount > 0 ? `<span class="deal-badge" style="position:static">Diskon ${p.discount}%</span>` : ""}
       </div>
@@ -787,6 +1031,7 @@
     drawer.setAttribute("aria-hidden", "true");
   }
 
+  // Event listeners
   let searchTimer;
   $("q").addEventListener("input", e => {
     clearTimeout(searchTimer);
@@ -811,16 +1056,82 @@
       $("q").focus();
     } else if (e.key === "Escape") {
       closeDrawer();
-      toggleSidebar(false);
+      toggleMobileSidebar(false);
     }
   });
 
   document.querySelectorAll(".cat-tab").forEach(btn => {
     btn.addEventListener("click", () => {
       state.cat = btn.dataset.cat;
+      // Bersihkan sub-kategori yang bukan milik kategori baru
+      if (state.cat) {
+        const valid = new Set(SUBCAT_BY_CAT[state.cat] || []);
+        for (const sc of [...state.subCats]) if (!valid.has(sc)) state.subCats.delete(sc);
+      }
       state.limit = PAGE_SIZE;
       render();
     });
+  });
+
+  $("subCatList").addEventListener("change", e => {
+    const sc = e.target.dataset.sub;
+    if (!sc) return;
+    e.target.checked ? state.subCats.add(sc) : state.subCats.delete(sc);
+    state.limit = PAGE_SIZE;
+    render();
+  });
+
+  $("toggleSubsBtn").addEventListener("click", () => {
+    state.showAllSubs = !state.showAllSubs;
+    render();
+  });
+
+  $("sellerList").addEventListener("change", e => {
+    const s = e.target.dataset.seller;
+    if (!s) return;
+    e.target.checked ? state.sellers.add(s) : state.sellers.delete(s);
+    state.limit = PAGE_SIZE;
+    render();
+  });
+
+  $("multiStoreCheck").addEventListener("change", e => {
+    state.multiStoreOnly = e.target.checked;
+    state.limit = PAGE_SIZE;
+    render();
+  });
+
+  $("quickMultiBtn").addEventListener("click", () => {
+    state.multiStoreOnly = !state.multiStoreOnly;
+    state.limit = PAGE_SIZE;
+    render();
+  });
+
+  $("adultOnlyCheck").addEventListener("change", e => {
+    state.adultOnly = e.target.checked;
+    state.limit = PAGE_SIZE;
+    render();
+  });
+
+  $("quickAdultBtn").addEventListener("click", () => {
+    state.adultOnly = !state.adultOnly;
+    state.limit = PAGE_SIZE;
+    render();
+  });
+
+  $("genderList").addEventListener("change", e => {
+    const g = e.target.dataset.gender;
+    if (!g) return;
+    e.target.checked ? state.genders.add(g) : state.genders.delete(g);
+    state.limit = PAGE_SIZE;
+    render();
+  });
+
+  $("promoPills").addEventListener("click", e => {
+    const btn = e.target.closest(".p-pill");
+    if (!btn) return;
+    state.promo = btn.dataset.promo;
+    state.limit = PAGE_SIZE;
+    render();
   });
 
   document.querySelectorAll(".chip[data-qpromo]").forEach(btn => {
@@ -831,55 +1142,15 @@
     });
   });
 
-  document.querySelectorAll(".chip[data-qmax]").forEach(btn => {
-    btn.addEventListener("click", () => {
-      const targetMax = Number(btn.dataset.qmax);
-      if (state.min === 0 && state.max === targetMax) {
-        state.max = Infinity;
-        $("max").value = "";
-      } else {
-        state.min = 0;
-        state.max = targetMax;
-        $("min").value = "";
-        $("max").value = targetMax;
-      }
-      state.limit = PAGE_SIZE;
-      render();
-    });
-  });
-
-  document.querySelectorAll(".chip[data-qrange]").forEach(btn => {
-    btn.addEventListener("click", () => {
-      const [lo, hi] = btn.dataset.qrange.split("-").map(Number);
-      if (state.min === lo && state.max === hi) {
-        state.min = 0; state.max = Infinity;
-        $("min").value = ""; $("max").value = "";
-      } else {
-        state.min = lo; state.max = hi;
-        $("min").value = lo; $("max").value = hi;
-      }
-      state.limit = PAGE_SIZE;
-      render();
-    });
-  });
-
-  document.querySelectorAll("input[name='promoRadio']").forEach(r => {
-    r.addEventListener("change", () => {
-      state.promo = r.value;
-      state.limit = PAGE_SIZE;
-      render();
-    });
-  });
-
-  document.querySelectorAll(".preset-link").forEach(btn => {
-    btn.addEventListener("click", () => {
-      $("min").value = btn.dataset.min;
-      $("max").value = btn.dataset.max;
-      state.min = Number(btn.dataset.min) || 0;
-      state.max = btn.dataset.max ? Number(btn.dataset.max) : Infinity;
-      state.limit = PAGE_SIZE;
-      render();
-    });
+  $("pricePresets").addEventListener("click", e => {
+    const btn = e.target.closest(".preset-link");
+    if (!btn) return;
+    $("min").value = btn.dataset.min;
+    $("max").value = btn.dataset.max;
+    state.min = Number(btn.dataset.min) || 0;
+    state.max = btn.dataset.max ? Number(btn.dataset.max) : Infinity;
+    state.limit = PAGE_SIZE;
+    render();
   });
 
   ["min", "max"].forEach(id => {
@@ -889,14 +1160,6 @@
       state.limit = PAGE_SIZE;
       render();
     });
-  });
-
-  $("sellerList").addEventListener("change", e => {
-    const s = e.target.dataset.seller;
-    if (!s) return;
-    e.target.checked ? state.sellers.add(s) : state.sellers.delete(s);
-    state.limit = PAGE_SIZE;
-    render();
   });
 
   $("brandList").addEventListener("change", e => {
@@ -909,7 +1172,21 @@
 
   $("brandSearch").addEventListener("input", e => {
     state.brandQuery = e.target.value.trim();
-    renderCheckboxes();
+    render();
+  });
+
+  $("toggleBrandsBtn").addEventListener("click", () => {
+    state.showAllBrands = !state.showAllBrands;
+    render();
+  });
+
+  $("colorList").addEventListener("click", e => {
+    const btn = e.target.closest(".color-chip");
+    if (!btn) return;
+    const c = btn.dataset.color;
+    state.colors.has(c) ? state.colors.delete(c) : state.colors.add(c);
+    state.limit = PAGE_SIZE;
+    render();
   });
 
   $("sort").addEventListener("change", e => {
@@ -943,17 +1220,22 @@
   function resetAll() {
     state.q = ""; $("q").value = "";
     state.cat = "";
+    state.subCats.clear();
     state.promo = "";
     state.min = 0; state.max = Infinity; $("min").value = ""; $("max").value = "";
     state.sellers.clear();
+    state.multiStoreOnly = false;
+    state.adultOnly = false;
+    state.genders.clear();
     state.brands.clear();
     state.brandQuery = ""; $("brandSearch").value = "";
+    state.colors.clear();
     state.limit = PAGE_SIZE;
-    renderCheckboxes();
     render();
   }
 
   $("resetAllBtn").addEventListener("click", resetAll);
+  $("clearAllTagsBtn").addEventListener("click", resetAll);
   $("resetLogo").addEventListener("click", e => { e.preventDefault(); resetAll(); });
 
   $("grid").addEventListener("click", e => {
@@ -970,14 +1252,23 @@
   $("closeDrawerBtn").addEventListener("click", closeDrawer);
   $("drawerBackdrop").addEventListener("click", closeDrawer);
 
-  function toggleSidebar(open) {
+  function toggleMobileSidebar(open) {
     $("sidebar").classList.toggle("open", open);
     $("sidebarBackdrop").hidden = !open;
   }
-  $("openSidebarBtn").addEventListener("click", () => toggleSidebar(true));
-  $("closeSidebarBtn").addEventListener("click", () => toggleSidebar(false));
-  $("sidebarBackdrop").addEventListener("click", () => toggleSidebar(false));
 
-  renderCheckboxes();
+  $("toggleSidebarBtn").addEventListener("click", () => {
+    if (window.matchMedia("(max-width: 960px)").matches) {
+      toggleMobileSidebar(!$("sidebar").classList.contains("open"));
+    } else {
+      state.sidebarCollapsed = !state.sidebarCollapsed;
+      $("workspace").classList.toggle("sidebar-collapsed", state.sidebarCollapsed);
+    }
+  });
+
+  $("closeSidebarBtn").addEventListener("click", () => toggleMobileSidebar(false));
+  $("applyMobileBtn").addEventListener("click", () => toggleMobileSidebar(false));
+  $("sidebarBackdrop").addEventListener("click", () => toggleMobileSidebar(false));
+
   render();
 })();

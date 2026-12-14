@@ -22,36 +22,37 @@
     </a>
 
     <div class="search-wrap" role="search">
-      <svg class="search-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <svg class="search-icon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
         <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
       </svg>
-      <input id="q" type="search" autocomplete="off" placeholder="Cari sepatu, celana, baju ori di semua toko resmi... (tekan /)">
+      <input id="q" type="search" autocomplete="off" placeholder="Cari model, merek, atau kode SKU... (tekan /)">
       <button type="button" id="clearQ" class="clear-btn" aria-label="Hapus pencarian" hidden>
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
       </button>
     </div>
 
     <div class="topbar-meta">
-      <span class="verified-pill" title="Hanya toko resmi dan terverifikasi original">
+      <span class="verified-pill" title="Hanya toko resmi dan platform terverifikasi original">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.3" aria-hidden="true">
           <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>
         </svg>
-        100% Toko Resmi
+        100% Ori Resmi
       </span>
       <span class="updated-text" id="updated">Memuat katalog...</span>
     </div>
   </div>
 
   <nav class="chipbar" aria-label="Kategori dan filter cepat">
-    <button type="button" class="mobile-filter-btn" id="openSidebarBtn" aria-label="Buka panel filter">
+    <button type="button" class="filter-toggle-btn" id="toggleSidebarBtn" aria-label="Buka atau tutup panel filter">
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
         <line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/>
-        <circle cx="8" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/>
+        <circle cx="9" cy="6" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="18" r="2" fill="currentColor"/>
       </svg>
-      Filter <span id="mobileFilterCount" class="badge-count" hidden>0</span>
+      <span>Filter</span>
+      <span id="filterBadgeCount" class="badge-count" hidden>0</span>
     </button>
 
-    <div class="cat-tabs" role="tablist" aria-label="Kategori produk">
+    <div class="cat-tabs" role="tablist" aria-label="Kategori utama">
       <button type="button" class="cat-tab active" data-cat="">Semua</button>
       <button type="button" class="cat-tab" data-cat="Sepatu">Sepatu</button>
       <button type="button" class="cat-tab" data-cat="Baju">Baju</button>
@@ -61,98 +62,185 @@
     <span class="chip-divider" aria-hidden="true"></span>
 
     <div class="quick-chips">
-      <button type="button" class="chip" data-qpromo="1">Sedang Promo</button>
+      <button type="button" class="chip" id="quickAdultBtn" title="Sembunyikan sepatu/baju ukuran anak &amp; balita">Dewasa Saja</button>
+      <button type="button" class="chip" data-qpromo="1">Sedang Diskon</button>
       <button type="button" class="chip" data-qpromo="30">Diskon &ge; 30%</button>
       <button type="button" class="chip" data-qpromo="50">Diskon &ge; 50%</button>
-      <button type="button" class="chip" data-qmax="500000">Di bawah Rp500rb</button>
-      <button type="button" class="chip" data-qrange="500000-1000000">Rp500rb &ndash; Rp1jt</button>
+      <button type="button" class="chip" id="quickMultiBtn" title="Hanya tampilkan model yang tersedia di minimal 2 toko resmi">Ada di &ge; 2 Toko</button>
     </div>
   </nav>
 </header>
 
 <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
 
-<div class="workspace">
-  <aside class="sidebar" id="sidebar" aria-label="Filter pencarian">
+<div class="workspace" id="workspace">
+  <aside class="sidebar" id="sidebar" aria-label="Panel filter lengkap">
     <div class="sidebar-head">
-      <h2>Filter</h2>
+      <div class="sidebar-title-wrap">
+        <h2>Filter Pencarian</h2>
+        <span id="sidebarActiveSummary" class="sidebar-sub">Semua produk</span>
+      </div>
       <div class="sidebar-head-actions">
-        <button type="button" class="link-btn" id="resetAllBtn" hidden>Reset semua</button>
+        <button type="button" class="link-btn" id="resetAllBtn" hidden>Reset</button>
         <button type="button" class="icon-btn mobile-only" id="closeSidebarBtn" aria-label="Tutup filter">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
     </div>
 
-    <section class="filter-group">
-      <h3>Promo &amp; Harga Retail</h3>
-      <label class="radio-row"><input type="radio" name="promoRadio" value="" checked> <span>Semua harga</span></label>
-      <label class="radio-row"><input type="radio" name="promoRadio" value="1"> <span>Sedang promo / diskon</span></label>
-      <label class="radio-row"><input type="radio" name="promoRadio" value="30"> <span>Diskon minimal 30%</span></label>
-      <label class="radio-row"><input type="radio" name="promoRadio" value="50"> <span>Diskon minimal 50%</span></label>
-      <label class="radio-row"><input type="radio" name="promoRadio" value="0"> <span>Harga retail normal</span></label>
-    </section>
-
-    <section class="filter-group">
-      <h3>Rentang Harga</h3>
-      <div class="price-presets">
-        <button type="button" class="preset-link" data-min="" data-max="">Semua</button>
-        <button type="button" class="preset-link" data-min="" data-max="500000">&lt; Rp500rb</button>
-        <button type="button" class="preset-link" data-min="500000" data-max="1000000">Rp500rb&ndash;1jt</button>
-        <button type="button" class="preset-link" data-min="1000000" data-max="2000000">Rp1jt&ndash;2jt</button>
-        <button type="button" class="preset-link" data-min="2000000" data-max="">&gt; Rp2jt</button>
-      </div>
-      <div class="price-inputs">
-        <div class="input-prefix">
-          <span>Rp</span>
-          <input id="min" type="number" min="0" step="50000" placeholder="Min" aria-label="Harga minimum">
+    <div class="sidebar-scroll">
+      <!-- 1. Jenis Barang / Sub-Kategori -->
+      <details class="f-acc" open>
+        <summary>
+          <span>Jenis Barang <em id="badgeSub" class="acc-badge" hidden>0</em></span>
+          <svg class="chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <div class="f-body">
+          <div id="subCatList" class="check-list"></div>
+          <button type="button" id="toggleSubsBtn" class="more-link-btn" hidden></button>
         </div>
-        <span class="dash">&ndash;</span>
-        <div class="input-prefix">
-          <span>Rp</span>
-          <input id="max" type="number" min="0" step="50000" placeholder="Maks" aria-label="Harga maksimum">
+      </details>
+
+      <!-- 2. Toko Resmi -->
+      <details class="f-acc" open>
+        <summary>
+          <span>Toko Resmi <em id="badgeSeller" class="acc-badge" hidden>0</em></span>
+          <svg class="chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <div class="f-body">
+          <div id="sellerList" class="check-list"></div>
+          <label class="toggle-box">
+            <input type="checkbox" id="multiStoreCheck">
+            <span>Hanya model di &ge; 2 toko</span>
+          </label>
         </div>
-      </div>
-    </section>
+      </details>
 
-    <section class="filter-group">
-      <h3>Toko Resmi</h3>
-      <div id="sellerList" class="check-list"></div>
-    </section>
+      <!-- 3. Promo & Diskon -->
+      <details class="f-acc" open>
+        <summary>
+          <span>Promo &amp; Diskon <em id="badgePromo" class="acc-badge" hidden>1</em></span>
+          <svg class="chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <div class="f-body">
+          <div class="promo-pills" id="promoPills">
+            <button type="button" class="p-pill active" data-promo="">Semua</button>
+            <button type="button" class="p-pill" data-promo="1">Semua Promo</button>
+            <button type="button" class="p-pill" data-promo="20">&ge; 20%</button>
+            <button type="button" class="p-pill" data-promo="30">&ge; 30%</button>
+            <button type="button" class="p-pill" data-promo="50">&ge; 50%</button>
+            <button type="button" class="p-pill" data-promo="70">&ge; 70%</button>
+            <button type="button" class="p-pill full" data-promo="0">Harga Retail Normal (Tanpa Diskon)</button>
+          </div>
+        </div>
+      </details>
 
-    <section class="filter-group">
-      <h3>Merek</h3>
-      <input id="brandSearch" class="mini-search" type="search" placeholder="Cari merek..." aria-label="Cari merek">
-      <div id="brandList" class="check-list scrollable"></div>
-    </section>
+      <!-- 4. Rentang Harga -->
+      <details class="f-acc" open>
+        <summary>
+          <span>Rentang Harga <em id="badgePrice" class="acc-badge" hidden>1</em></span>
+          <svg class="chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <div class="f-body">
+          <div class="price-grid" id="pricePresets">
+            <button type="button" class="preset-link active" data-min="" data-max="">Semua Harga</button>
+            <button type="button" class="preset-link" data-min="" data-max="300000">&lt; Rp 300rb</button>
+            <button type="button" class="preset-link" data-min="300000" data-max="500000">Rp 300rb &ndash; 500rb</button>
+            <button type="button" class="preset-link" data-min="500000" data-max="1000000">Rp 500rb &ndash; 1jt</button>
+            <button type="button" class="preset-link" data-min="1000000" data-max="1500000">Rp 1jt &ndash; 1,5jt</button>
+            <button type="button" class="preset-link" data-min="1500000" data-max="2500000">Rp 1,5jt &ndash; 2,5jt</button>
+            <button type="button" class="preset-link" data-min="2500000" data-max="">&gt; Rp 2,5jt</button>
+          </div>
+          <div class="price-inputs">
+            <div class="input-prefix">
+              <span>Rp</span>
+              <input id="min" type="number" min="0" step="50000" placeholder="Min" aria-label="Harga minimum">
+            </div>
+            <span class="dash">&ndash;</span>
+            <div class="input-prefix">
+              <span>Rp</span>
+              <input id="max" type="number" min="0" step="50000" placeholder="Maks" aria-label="Harga maksimum">
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <!-- 5. Gender & Usia -->
+      <details class="f-acc" open>
+        <summary>
+          <span>Gender &amp; Usia <em id="badgeGender" class="acc-badge" hidden>0</em></span>
+          <svg class="chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <div class="f-body">
+          <label class="toggle-box highlight-toggle">
+            <input type="checkbox" id="adultOnlyCheck">
+            <span>Sembunyikan ukuran Anak &amp; Balita</span>
+          </label>
+          <div id="genderList" class="check-list" style="margin-top:6px"></div>
+        </div>
+      </details>
+
+      <!-- 6. Merek -->
+      <details class="f-acc" open>
+        <summary>
+          <span>Merek <em id="badgeBrand" class="acc-badge" hidden>0</em></span>
+          <svg class="chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <div class="f-body">
+          <input id="brandSearch" class="mini-search" type="search" placeholder="Cari dari 130+ merek..." aria-label="Cari merek">
+          <div id="brandList" class="check-list"></div>
+          <button type="button" id="toggleBrandsBtn" class="more-link-btn" hidden></button>
+        </div>
+      </details>
+
+      <!-- 7. Warna -->
+      <details class="f-acc">
+        <summary>
+          <span>Warna Dominan <em id="badgeColor" class="acc-badge" hidden>0</em></span>
+          <svg class="chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <div class="f-body">
+          <div id="colorList" class="color-grid"></div>
+        </div>
+      </details>
+    </div>
+
+    <div class="sidebar-mobile-footer mobile-only">
+      <button type="button" class="apply-mobile-btn" id="applyMobileBtn">Terapkan Filter</button>
+    </div>
   </aside>
 
   <main class="results-pane">
     <div class="popular-bar" id="popularBar">
-      <span class="popular-label">Pencarian populer:</span>
-      <button type="button" class="pop-tag" data-pop="Samba">Adidas Samba</button>
-      <button type="button" class="pop-tag" data-pop="530">New Balance 530</button>
-      <button type="button" class="pop-tag" data-pop="Air Force">Nike Air Force</button>
-      <button type="button" class="pop-tag" data-pop="Air Max">Nike Air Max</button>
-      <button type="button" class="pop-tag" data-pop="Converse">Converse</button>
+      <span class="popular-label">Populer:</span>
+      <button type="button" class="pop-tag" data-pop="Adidas Samba OG">Adidas Samba OG</button>
+      <button type="button" class="pop-tag" data-pop="New Balance 530">New Balance 530</button>
+      <button type="button" class="pop-tag" data-pop="Air Force 1">Nike Air Force 1</button>
+      <button type="button" class="pop-tag" data-pop="Novablast">Asics Novablast</button>
+      <button type="button" class="pop-tag" data-pop="Speedcat">Puma Speedcat</button>
+      <button type="button" class="pop-tag" data-pop="Cloudmonster">On Cloudmonster</button>
       <button type="button" class="pop-tag" data-pop="Hoodie">Hoodie</button>
-      <button type="button" class="pop-tag" data-pop="Shorts">Celana Shorts</button>
+    </div>
+
+    <div class="active-filter-bar" id="activeFilterBar" hidden>
+      <div id="activeTags" class="active-tags"></div>
+      <button type="button" class="clear-all-tags" id="clearAllTagsBtn">Hapus semua</button>
     </div>
 
     <div class="results-toolbar">
-      <div class="results-summary">
-        <p id="count" class="count-text"></p>
-        <div id="activeTags" class="active-tags"></div>
-      </div>
+      <p id="count" class="count-text"></p>
 
       <div class="toolbar-controls">
         <label class="sort-wrap" for="sort">
           <span>Urutkan:</span>
           <select id="sort">
-            <option value="rel">Relevansi</option>
+            <option value="rel">Relevansi Terbaik</option>
             <option value="asc">Harga: Termurah</option>
             <option value="desc">Harga: Termahal</option>
-            <option value="disc">Diskon Terbesar</option>
+            <option value="disc">Diskon Terbesar (%)</option>
+            <option value="save">Potongan Rupiah Terbesar (Rp)</option>
+            <option value="stores">Paling Banyak Toko Pembanding</option>
+            <option value="az">Nama Produk (A &ndash; Z)</option>
           </select>
         </label>
 
@@ -195,7 +283,7 @@
 </aside>
 
 <footer class="site-footer">
-  <p>OriMarket Shopping hanya mengindeks produk dari penjual resmi &amp; platform terverifikasi autentik. Harga dan stok mengikuti toko masing-masing saat pembaruan terakhir.</p>
+  <p>OriMarket Shopping mengindeks produk dari 7 penjual resmi &amp; platform terverifikasi autentik. Harga dan stok mengikuti toko masing-masing saat pembaruan terakhir.</p>
 </footer>
 
 <script src="products.js"></script>
