@@ -2,7 +2,7 @@
 # Jalankan semua scraper di Mac, gabungkan ke products.js, lalu kirim ke GitHub.
 export PATH="/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin"
 cd /Users/rhndta/.gemini/antigravity/scratch/marketplace-ori/scraper || exit 1
-for s in scrape_sportsstation.py scrape_footlocker.py scrape_kickavenue.py scrape_807garage.py scrape_zalora.py; do
+for s in scrape_sportsstation.py scrape_footlocker.py scrape_kickavenue.py scrape_807garage.py scrape_zalora.py scrape_senikersku.py; do
   python3 "$s" || echo "GAGAL: $s (data lama dipakai)"
 done
 python3 common.py || exit 1
